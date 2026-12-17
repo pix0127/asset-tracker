@@ -67,18 +67,18 @@ commit 前跑測試與型別檢查（`pip install -r requirements-dev.txt`）：
 | `/data/inbox` | `data/inbox` | 下載的 PDF／zip |
 | `/config` | `data/config` | `secrets.env` |
 
-### 安裝到另一台電腦（例如家裡）
+### 安裝（用現成映像檔，不用下載整個專案）
 
-需要 Docker（含 compose）。資料庫不用搬：全部都能從 Gmail 重新抓回來。
+需要 Docker（含 compose；Windows／Mac 裝 Docker Desktop）。映像檔支援 x86_64 與 Apple Silicon。
 
-1. 把整個專案資料夾複製過去（不含 `.venv/`、`samples/`、`data/`）。
-2. 建 `data/config/`，放檔案：
-   - `secrets.env`（身分證字號、生日等；格式見原機器的同名檔，不要經過會留紀錄的管道傳）。也可以在這裡手動填入 `GMAIL_ADDRESS`、`GMAIL_APP_PASSWORD`。
-3. `docker compose build`
-4. `docker compose up -d`，打開 http://127.0.0.1:8780 ，到「資料來源」頁連線 Gmail：
+1. 建一個資料夾，放進本 repo 的 `compose.yaml`，再建 `data/config/`。
+2. 把 `secrets.env.example` 複製成 `data/config/secrets.env`，填身分證字號與生日（PDF 解密用；不要經過會留紀錄的管道傳）。
+3. `docker compose pull && docker compose up -d`，打開 http://127.0.0.1:8780 ，到「資料來源」頁連線 Gmail：
    - 先在 Google 帳號開啟兩步驟驗證，到 https://myaccount.google.com/apppasswords 產生應用程式密碼，在網頁填 Gmail 地址與應用程式密碼按「連線」（存進 `secrets.env` 的 `GMAIL_ADDRESS`、`GMAIL_APP_PASSWORD`；也可以手動寫進去）。以唯讀方式開信箱、不改已讀狀態。
    - 注意：應用程式密碼有完整信箱權限，`secrets.env` 權限請維持 600。
-5. `docker compose run --rm app python -m store.sync`（第一次完整抓回所有對帳單，需要幾分鐘）。
+4. `docker compose run --rm app python -m store.sync`（第一次完整抓回所有對帳單，需要幾分鐘）。
+
+更新：`docker compose pull && docker compose up -d`。
 
 之後：
 - 電腦睡眠或關機錯過 19:00 沒關係，開機啟動容器後，若今天 19:00 之後還沒同步過，會先補跑。
@@ -90,7 +90,8 @@ commit 前跑測試與型別檢查（`pip install -r requirements-dev.txt`）：
 
     docker compose logs -f app                             # 看同步紀錄
     docker compose run --rm app python -m store.sync       # 立刻同步一次
-    docker compose build && docker compose up -d           # 改程式後重建
+    docker compose pull && docker compose up -d            # 更新到最新映像檔
+    docker compose build && docker compose up -d           # 改程式後用本機原始碼重建
 
 - 網頁沒有登入，所以埠只映射到 `127.0.0.1`；不要改成對區網開放。
 - 要停掉直接用 `python -m web.server` 的版本，否則埠 8780 會衝突。

@@ -1,7 +1,7 @@
 services:
   app:
     build: .
-    image: asset-tracker:local
+    image: ghcr.io/pix0127/asset-tracker:latest
     restart: unless-stopped
     ports:
       - "127.0.0.1:8780:8780"

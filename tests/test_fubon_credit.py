@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from parsers import fubon_sec, fubon_sec_tw
 
 SAMPLE = Path(__file__).resolve().parent.parent / "samples" / "fubonsec_1_redacted.pdf"
@@ -16,6 +18,7 @@ def synthetic(inv, credit):
     )
 
 
+@pytest.mark.skipif(not SAMPLE.exists(), reason="samples/ 不在 repo 裡")
 def test_fubonsec_1_credit_trades():
     st = fubon_sec.parse(SAMPLE)
     assert st.warnings == []
