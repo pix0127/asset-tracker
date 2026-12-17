@@ -1,0 +1,6 @@
+{
+  "include": ["parsers", "store", "gmail", "web", "tools", "tests", "paths.py", "secrets_file.py"],
+  "venvPath": ".",
+  "venv": ".venv",
+  "typeCheckingMode": "standard"
+}

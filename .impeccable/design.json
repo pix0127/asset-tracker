@@ -1,0 +1,565 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T07:48:59Z",
+  "title": "Design System: Asset Overview",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Interface Blue",
+        "canonical": "#0071e3",
+        "tonalRamp": [
+          "#0f263d",
+          "#00458a",
+          "#0063c7",
+          "#007fff",
+          "#3399ff",
+          "#70b7ff",
+          "#b2d9ff",
+          "#ebf2fa"
+        ]
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Interface Blue (dark)",
+        "canonical": "#2997ff",
+        "tonalRamp": [
+          "#0f273d",
+          "#00478a",
+          "#0066c7",
+          "#0083ff",
+          "#339cff",
+          "#70baff",
+          "#b3daff",
+          "#ebf2fa"
+        ]
+      },
+      "cash-blue": {
+        "role": "secondary",
+        "displayName": "Cash Blue",
+        "canonical": "#0a84ff",
+        "tonalRamp": [
+          "#0f263d",
+          "#00458a",
+          "#0063c7",
+          "#007fff",
+          "#3399ff",
+          "#70b7ff",
+          "#b3d9ff",
+          "#ebf2fa"
+        ]
+      },
+      "tw-teal": {
+        "role": "secondary",
+        "displayName": "Domestic Teal",
+        "canonical": "#30b0a0",
+        "tonalRamp": [
+          "#193330",
+          "#1e6c62",
+          "#2b9c8e",
+          "#37c8b6",
+          "#5fd3c5",
+          "#8fe0d6",
+          "#c3efe9",
+          "#eef7f6"
+        ]
+      },
+      "tw-teal-dark": {
+        "role": "secondary",
+        "displayName": "Domestic Teal (dark)",
+        "canonical": "#40c8b8",
+        "tonalRamp": [
+          "#1a3330",
+          "#1f6b62",
+          "#2c9a8d",
+          "#39c6b5",
+          "#61d1c4",
+          "#90dfd6",
+          "#c4eee9",
+          "#eef6f5"
+        ]
+      },
+      "os-violet": {
+        "role": "secondary",
+        "displayName": "Overseas Violet",
+        "canonical": "#bf5af2",
+        "tonalRamp": [
+          "#2d133a",
+          "#580a80",
+          "#7f0fb8",
+          "#a313ec",
+          "#b642f0",
+          "#cc7bf5",
+          "#e3b8f9",
+          "#f4ecf9"
+        ]
+      },
+      "attention": {
+        "role": "tertiary",
+        "displayName": "Attention Amber-Brown",
+        "canonical": "#b34700",
+        "tonalRamp": [
+          "#3d220f",
+          "#8a3700",
+          "#c74f00",
+          "#ff6500",
+          "#ff8433",
+          "#ffa970",
+          "#ffd1b2",
+          "#faf1eb"
+        ]
+      },
+      "attention-dark": {
+        "role": "tertiary",
+        "displayName": "Attention Amber (dark)",
+        "canonical": "#ffb340",
+        "tonalRamp": [
+          "#3d2b0f",
+          "#8a5300",
+          "#c77800",
+          "#ff9a00",
+          "#ffae33",
+          "#ffc670",
+          "#ffe1b2",
+          "#faf4eb"
+        ]
+      },
+      "attention-wash": {
+        "role": "tertiary",
+        "displayName": "Attention Wash",
+        "canonical": "#fff1e0",
+        "tonalRamp": [
+          "#3d280f",
+          "#8a4c00",
+          "#c76d00",
+          "#ff8c00",
+          "#ffa333",
+          "#ffbf70",
+          "#ffdcb2",
+          "#faf3eb"
+        ]
+      },
+      "attention-wash-dark": {
+        "role": "tertiary",
+        "displayName": "Attention Wash (dark)",
+        "canonical": "#33270f",
+        "tonalRamp": [
+          "#332a1a",
+          "#6a511f",
+          "#9a762d",
+          "#c5973a",
+          "#d1ac61",
+          "#dfc591",
+          "#eee0c4",
+          "#f6f4ee"
+        ]
+      },
+      "up-red": {
+        "role": "neutral",
+        "displayName": "Rise Red",
+        "canonical": "#d70015",
+        "tonalRamp": [
+          "#3d0f14",
+          "#8a000d",
+          "#c70013",
+          "#ff0019",
+          "#ff3347",
+          "#ff707e",
+          "#ffb2ba",
+          "#faebec"
+        ]
+      },
+      "up-red-dark": {
+        "role": "neutral",
+        "displayName": "Rise Red (dark)",
+        "canonical": "#ff6961",
+        "tonalRamp": [
+          "#3d120f",
+          "#8a0700",
+          "#c70a00",
+          "#ff0d00",
+          "#ff3d33",
+          "#ff7770",
+          "#ffb6b2",
+          "#faebeb"
+        ]
+      },
+      "down-green": {
+        "role": "neutral",
+        "displayName": "Fall Green",
+        "canonical": "#1a7431",
+        "tonalRamp": [
+          "#18351f",
+          "#197030",
+          "#24a245",
+          "#2fd058",
+          "#58da79",
+          "#8ae5a1",
+          "#c1f1cd",
+          "#edf7f0"
+        ]
+      },
+      "down-green-dark": {
+        "role": "neutral",
+        "displayName": "Fall Green (dark)",
+        "canonical": "#30d158",
+        "tonalRamp": [
+          "#18351f",
+          "#19712f",
+          "#24a344",
+          "#2ed157",
+          "#58da78",
+          "#8ae5a1",
+          "#c0f1cd",
+          "#edf7f0"
+        ]
+      },
+      "page-grey": {
+        "role": "neutral",
+        "displayName": "Page Grey",
+        "canonical": "#f5f5f7",
+        "tonalRamp": [
+          "#242429",
+          "#3d3d4c",
+          "#58586e",
+          "#71718e",
+          "#8e8ea4",
+          "#b0b0c0",
+          "#d4d4dd",
+          "#f1f1f3"
+        ]
+      },
+      "page-black": {
+        "role": "neutral",
+        "displayName": "Page Black (dark)",
+        "canonical": "#000000",
+        "tonalRamp": [
+          "#262626",
+          "#454545",
+          "#636363",
+          "#808080",
+          "#999999",
+          "#b8b8b8",
+          "#d9d9d9",
+          "#f2f2f2"
+        ]
+      },
+      "card-white": {
+        "role": "neutral",
+        "displayName": "Card White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#262626",
+          "#454545",
+          "#636363",
+          "#808080",
+          "#999999",
+          "#b8b8b8",
+          "#d9d9d9",
+          "#f2f2f2"
+        ]
+      },
+      "card-graphite": {
+        "role": "neutral",
+        "displayName": "Card Graphite (dark)",
+        "canonical": "#1c1c1e",
+        "tonalRamp": [
+          "#252527",
+          "#424247",
+          "#606067",
+          "#7b7b84",
+          "#95959d",
+          "#b5b5ba",
+          "#d7d7da",
+          "#f2f2f3"
+        ]
+      },
+      "side-graphite": {
+        "role": "neutral",
+        "displayName": "Chip Graphite (dark --side)",
+        "canonical": "#2c2c2e",
+        "tonalRamp": [
+          "#262627",
+          "#434346",
+          "#616166",
+          "#7d7d82",
+          "#97979b",
+          "#b6b6b9",
+          "#d8d8da",
+          "#f2f2f2"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1d1d1f",
+        "tonalRamp": [
+          "#252527",
+          "#434347",
+          "#606067",
+          "#7b7b84",
+          "#96969c",
+          "#b5b5ba",
+          "#d7d7da",
+          "#f2f2f3"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Ink (dark)",
+        "canonical": "#f5f5f7",
+        "tonalRamp": [
+          "#242429",
+          "#3d3d4c",
+          "#58586e",
+          "#71718e",
+          "#8e8ea4",
+          "#b0b0c0",
+          "#d4d4dd",
+          "#f1f1f3"
+        ]
+      },
+      "muted-ink": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#6e6e73",
+        "tonalRamp": [
+          "#262627",
+          "#434346",
+          "#616166",
+          "#7d7d82",
+          "#97979b",
+          "#b6b6b9",
+          "#d8d8da",
+          "#f2f2f2"
+        ]
+      },
+      "muted-ink-dark": {
+        "role": "neutral",
+        "displayName": "Muted Ink (dark)",
+        "canonical": "#a1a1a6",
+        "tonalRamp": [
+          "#262627",
+          "#434347",
+          "#616166",
+          "#7c7c83",
+          "#96969c",
+          "#b6b6ba",
+          "#d8d8da",
+          "#f2f2f2"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e5e5ea",
+        "tonalRamp": [
+          "#242429",
+          "#3e3e4c",
+          "#59596e",
+          "#72728d",
+          "#8e8ea4",
+          "#b0b0bf",
+          "#d5d5dd",
+          "#f1f1f3"
+        ]
+      },
+      "hairline-dark": {
+        "role": "neutral",
+        "displayName": "Hairline (dark)",
+        "canonical": "#38383a",
+        "tonalRamp": [
+          "#262627",
+          "#444446",
+          "#626265",
+          "#7d7d82",
+          "#97979b",
+          "#b6b6b9",
+          "#d8d8d9",
+          "#f2f2f2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The net-worth numeral only; clamp(40px, 4.4vw, 64px)."
+      },
+      "value": {
+        "displayName": "Value",
+        "purpose": "Assets and liability figures in KPI cards (34px)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Sidebar title (22px)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card headings (19px)."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Base and table text (15px / 14px)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Badges, chips, delta line, group rows (13px, 600)."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Notes, legends, sidebar status, sub-lines (12-12.5px)."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "skeleton-shimmer",
+        "value": "1.4s linear infinite background-position sweep",
+        "purpose": "Loading placeholders only; disabled under prefers-reduced-motion."
+      },
+      {
+        "name": "smooth-scroll",
+        "value": "scroll-behavior: smooth",
+        "purpose": "In-page nav jumps; disabled under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "1100px"
+      },
+      {
+        "name": "stack",
+        "value": "900px"
+      },
+      {
+        "name": "compact",
+        "value": "720px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Sidebar Nav",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Sticky sidebar link list; hover and current share the grey fill, current adds weight.",
+      "html": "<aside class=\"ds-side\"><div class=\"ds-title\">Asset Overview</div><nav><a href=\"#\">Overview</a><a href=\"#\" aria-current=\"true\">Trend</a><a href=\"#\">Accounts</a></nav><div class=\"ds-stat\">Data as of YYYY-MM-DD</div></aside>",
+      "css": ".ds-side{background:#fff;width:236px;padding:28px 16px 20px;display:flex;flex-direction:column;gap:24px;font:15px/1.55 -apple-system,'Noto Sans TC',sans-serif;color:#1d1d1f}.ds-title{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0 12px}.ds-side nav{display:grid;gap:2px}.ds-side nav a{text-decoration:none;color:#6e6e73;padding:9px 12px;border-radius:10px}.ds-side nav a:hover,.ds-side nav a[aria-current]{background:#f5f5f7;color:#1d1d1f}.ds-side nav a[aria-current]{font-weight:600}.ds-side nav a:focus-visible{outline:2px solid #0071e3;outline-offset:2px}.ds-stat{margin:0 12px;font-size:12.5px;color:#6e6e73}"
+    },
+    {
+      "name": "Net Worth KPI Card",
+      "kind": "card",
+      "refersTo": "kpi-net-worth",
+      "description": "Lead KPI card: caption, large tabular numeral, delta line with direction icon.",
+      "html": "<div class=\"ds-kpi\"><div class=\"ds-l\">Net worth</div><div class=\"ds-big\"><i>NT$</i>0,000,000</div><div class=\"ds-delta\">&#9650; +00,000 (+0.0%)<small>Versus last month-end; red up, green down</small></div></div>",
+      "css": ".ds-kpi{background:#fff;border-radius:20px;padding:24px 28px;font-family:-apple-system,'Noto Sans TC',sans-serif;color:#1d1d1f;width:420px}.ds-l{color:#6e6e73;font-size:14px}.ds-big{font-size:64px;line-height:1.05;font-weight:700;letter-spacing:-.035em;font-variant-numeric:tabular-nums;margin:6px 0 10px;white-space:nowrap}.ds-big i{font-style:normal;font-size:.4em;font-weight:500;color:#6e6e73;margin-right:6px;letter-spacing:0}.ds-delta{font-size:16px;font-weight:600;color:#d70015;font-variant-numeric:tabular-nums}.ds-delta small{display:block;margin-top:2px;font-weight:400;color:#6e6e73;font-size:13px}"
+    },
+    {
+      "name": "Liability KPI with Attention Badge",
+      "kind": "card",
+      "refersTo": "badge-attention",
+      "description": "Value card whose badge links to the completeness card and states how many sources are incomplete.",
+      "html": "<div class=\"ds-kpi\"><div class=\"ds-l\">Credit-card liability</div><div class=\"ds-val\">000,000</div><a class=\"ds-badge\" href=\"#\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" aria-hidden=\"true\"><path d=\"M6 1.8l4.8 8.4H1.2z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"M6 5v2.4\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"/></svg>N sources incomplete</a></div>",
+      "css": ".ds-kpi{background:#fff;border-radius:20px;padding:24px 28px;font-family:-apple-system,'Noto Sans TC',sans-serif;color:#1d1d1f;width:300px}.ds-l{color:#6e6e73;font-size:14px}.ds-val{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums;margin:6px 0 8px}.ds-badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#b34700;background:#fff1e0;border-radius:999px;padding:3px 12px;text-decoration:none}.ds-badge:focus-visible{outline:2px solid #0071e3;outline-offset:2px}"
+    },
+    {
+      "name": "Assets Card with Composition Bar",
+      "kind": "card",
+      "refersTo": "kpi-value",
+      "description": "Value plus a 12px segmented bar in the three class colors.",
+      "html": "<div class=\"ds-kpi\"><div class=\"ds-l\">Assets</div><div class=\"ds-val\">0,000,000</div><div class=\"ds-l\">Bank 000 + Securities 000</div><div class=\"ds-seg\" role=\"img\" aria-label=\"Composition\"><i style=\"width:50%;background:#0a84ff\"></i><i style=\"width:30%;background:#30b0a0\"></i><i style=\"width:20%;background:#bf5af2\"></i></div></div>",
+      "css": ".ds-kpi{background:#fff;border-radius:20px;padding:24px 28px;font-family:-apple-system,'Noto Sans TC',sans-serif;color:#1d1d1f;width:300px}.ds-l{color:#6e6e73;font-size:14px}.ds-val{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums;margin:6px 0 8px}.ds-seg{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;background:#e5e5ea;margin-top:14px}.ds-seg i{display:block;min-width:3px}"
+    },
+    {
+      "name": "Donut Composition",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "168px ring chart over a hairline track with centered total and legend rows.",
+      "html": "<div class=\"ds-card\"><svg width=\"168\" height=\"168\" viewBox=\"0 0 160 160\" role=\"img\" aria-label=\"Composition\"><circle cx=\"80\" cy=\"80\" r=\"62\" fill=\"none\" stroke=\"#e5e5ea\" stroke-width=\"18\"/><circle cx=\"80\" cy=\"80\" r=\"62\" fill=\"none\" stroke=\"#0a84ff\" stroke-width=\"18\" stroke-dasharray=\"190 200\" transform=\"rotate(-90 80 80)\"/><circle cx=\"80\" cy=\"80\" r=\"62\" fill=\"none\" stroke=\"#30b0a0\" stroke-width=\"18\" stroke-dasharray=\"110 280\" stroke-dashoffset=\"-192\" transform=\"rotate(-90 80 80)\"/><text x=\"80\" y=\"76\" text-anchor=\"middle\" style=\"font-size:11px;fill:#6e6e73\">Total assets</text><text x=\"80\" y=\"96\" text-anchor=\"middle\" style=\"font-size:16px;font-weight:700;fill:#1d1d1f\">000</text></svg><div class=\"ds-row\"><span><i class=\"ds-dot\" style=\"background:#0a84ff\"></i>Cash 00.0%</span><b>000</b></div><div class=\"ds-row\"><span><i class=\"ds-dot\" style=\"background:#30b0a0\"></i>Domestic 00.0%</span><b>000</b></div></div>",
+      "css": ".ds-card{background:#fff;border-radius:20px;padding:24px 28px;font:14.5px/1.55 -apple-system,'Noto Sans TC',sans-serif;color:#1d1d1f;width:260px}.ds-card svg{display:block;margin:4px auto 14px}.ds-row{display:flex;justify-content:space-between;gap:8px;margin-top:10px}.ds-row b{font-variant-numeric:tabular-nums;font-weight:600}.ds-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "chip-ok",
+      "description": "Per-source freshness chip: icon plus word, no fill; ok, stale, and missing variants.",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-chip ok\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 12 12\" aria-hidden=\"true\"><path d=\"M2 6.5l2.5 2.5L10 3.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>Latest</span><span class=\"ds-chip stale\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 12 12\" aria-hidden=\"true\"><path d=\"M6 1.8l4.8 8.4H1.2z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"M6 5v2.4\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"/></svg>Overdue</span><span class=\"ds-chip miss\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 12 12\" aria-hidden=\"true\"><path d=\"M2.5 6h7\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></svg>Not included</span></div>",
+      "css": ".ds-chips{display:flex;gap:16px;background:#fff;padding:16px;border-radius:20px;font-family:-apple-system,'Noto Sans TC',sans-serif}.ds-chip{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;white-space:nowrap}.ds-chip.ok{color:#1a7431}.ds-chip.stale{color:#b34700}.ds-chip.miss{color:#6e6e73}"
+    },
+    {
+      "name": "Data Table",
+      "kind": "custom",
+      "refersTo": "table-group-row",
+      "description": "Hairline-ruled table, sticky muted head, group rows on grey, right-aligned tabular amounts.",
+      "html": "<div class=\"ds-card\"><table><thead><tr><th>Account</th><th class=\"n\">Amount (TWD)</th></tr></thead><tbody><tr class=\"g\"><td>Institution A</td><td class=\"n\">000,000</td></tr><tr><td>Product<small>Account ending 0000</small></td><td class=\"n\">000,000</td></tr><tr><td>Product<small>Account ending 0001</small></td><td class=\"n\">000,000</td></tr></tbody></table></div>",
+      "css": ".ds-card{background:#fff;border-radius:20px;padding:24px 28px;font-family:-apple-system,'Noto Sans TC',sans-serif;color:#1d1d1f;width:420px}table{width:100%;border-collapse:collapse;font-size:14px}th{font-weight:500;color:#6e6e73;text-align:left;border-bottom:1px solid #e5e5ea;padding:8px 10px;font-size:12.5px}td{padding:10px;border-bottom:1px solid #e5e5ea}tr:last-child td{border-bottom:0}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}th.n{text-align:right}tr.g td{background:#f5f5f7;font-weight:600;font-size:13px}td small{display:block;color:#6e6e73;font-size:12px}"
+    },
+    {
+      "name": "Select Control",
+      "kind": "input",
+      "refersTo": "control",
+      "description": "Borderless grey control with 10px radius and accent focus ring.",
+      "html": "<label class=\"ds-sel\">View <select><option>By category</option><option>By institution</option></select></label>",
+      "css": ".ds-sel{display:flex;align-items:center;gap:8px;font:13px -apple-system,'Noto Sans TC',sans-serif;color:#1d1d1f}.ds-sel select{background:#f5f5f7;color:#1d1d1f;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;min-height:40px}.ds-sel select:focus-visible{outline:2px solid #0071e3;outline-offset:2px;border-radius:6px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Plain-Spoken Ledger",
+    "overview": "**Creative North Star: \"The Plain-Spoken Ledger\"**\n\nThis is the category-standard finance dashboard at high craft: a grey page, white rounded cards, a left sidebar with a vertical section nav, and one very large net-worth numeral. Nothing is themed or costumed. Its single distinction is honesty: every number says how certain it is, and gaps appear where the number is (a badge on the liability card, a hatched region on the chart, a status chip per source), not in a footnote.\n\nDensity is calm and scannable, built for periodic reconciliation on a desktop. Structure comes from tonal layering (white card on grey page, no border, no shadow), a 20px gap between cards, and scale contrast (a 64px numeral against 12.5-15px supporting text). Color is scarce: grey and white (or black and graphite), one blue accent, teal and violet to tell asset classes apart, amber for \"needs attention\", and red and green only for price movement.\n\nBuild versus brief, stated honestly. The brief asked for light cards, a big number, an area chart, and tables; the build delivers that. It diverges from the earlier documented system and from the brief's numbers in these measured ways: sections are now carded (20px radius) on a grey ground rather than borderless on white; navigation is a sticky 236px sidebar rather than a pill track; the net-worth numeral is up to 64px (clamp from 40px), not the 56px named in the brief; spacing is a 20px card gap with 24/28px card padding rather than an 8px rhythm.",
+    "keyCharacteristics": [
+      "Grey page ground, white cards, no border and no shadow on ordinary cards.",
+      "Sticky left sidebar with the title, five section links, and a status line at the bottom.",
+      "Three-card KPI row led by a tabular-numeral net worth.",
+      "Certainty is shown in place: attention badge, hatched estimate region, per-source chips.",
+      "Traditional Chinese, system fonts only, light and dark follow the OS setting."
+    ],
+    "rules": [
+      {
+        "name": "The Movement-Only Rule",
+        "body": "Red and green mean price direction. State uses amber, green-with-checkmark, or muted with text, never red.",
+        "section": "colors"
+      },
+      {
+        "name": "The Grey-Ground Rule",
+        "body": "Depth is white card on grey page. A card never gets a border or shadow, with one exception: the alert card carries an attention-colored 1px border because it is a failure notice.",
+        "section": "colors"
+      },
+      {
+        "name": "The Three-Class Rule",
+        "body": "The category view uses exactly three asset-class hues (cash blue, domestic teal, overseas violet).",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every amount uses tabular numerals and right alignment in tables.",
+        "section": "typography"
+      },
+      {
+        "name": "The System-Font Rule",
+        "body": "Nothing external is loaded; the stack above is the only face.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "No box-shadow in this system. Depth is tone, not shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** put depth in tone: white card (#ffffff) on grey ground (#f5f5f7), graphite (#1c1c1e) on black in dark.",
+      "**Do** show certainty in place with icon plus text (badge, chip, hatch with label).",
+      "**Do** use tabular numerals and right alignment for every amount.",
+      "**Do** keep red and green for price movement and pair them with an arrow icon and sign.",
+      "**Do** use only the three asset-class hues in the category view.",
+      "**Do** keep placeholder or redacted values in docs and captures."
+    ],
+    "donts": [
+      "**Don't** add shadows or borders to ordinary cards.",
+      "**Don't** use amber for anything other than stale, incomplete, or failed data.",
+      "**Don't** load web fonts, icon fonts, CDNs, or any external resource.",
+      "**Don't** let color be the only carrier of a state.",
+      "**Don't** show real amounts, account numbers, names, or holdings in docs or review captures."
+    ]
+  }
+}

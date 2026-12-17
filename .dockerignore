@@ -1,0 +1,13 @@
+.git
+.venv
+.impeccable
+samples
+**/__pycache__
+*.db
+*.env
+*.pdf
+*.zip
+*.xls
+*.xlsx
+*.png
+*.md

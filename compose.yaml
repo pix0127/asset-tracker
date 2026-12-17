@@ -1,0 +1,25 @@
+services:
+  app:
+    build: .
+    image: asset-tracker:local
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8780:8780"
+    environment:
+      TZ: Asia/Taipei
+      ASSET_TRACKER_HOST: 0.0.0.0
+      ASSET_TRACKER_DB: /data/db/assets.db
+      ASSET_TRACKER_INBOX: /data/inbox
+      ASSET_TRACKER_CONFIG: /config
+      ASSET_TRACKER_SECRETS: /config/secrets.env
+      SYNC_HOUR: "19"
+    volumes:
+      - ${AT_DB_DIR:-./data/db}:/data/db
+      - ${AT_INBOX_DIR:-./data/inbox}:/data/inbox
+      - ${AT_CONFIG_DIR:-./data/config}:/config
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

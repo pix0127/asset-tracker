@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>資產總覽</title>
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--side:#f5f5f7;--ink:#1d1d1f;--mut:#6e6e73;--line:#e5e5ea;--acc:#0071e3;--c-cash:#0a84ff;--c-tw:#30b0a0;--c-os:#bf5af2;--warn:#b34700;--warn-bg:#fff1e0;--up:#d70015;--down:#1a7431;--ok:#1a7431;--sk:#ececf0;--sk2:#f5f5f7}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--side:#2c2c2e;--ink:#f5f5f7;--mut:#a1a1a6;--line:#38383a;--acc:#2997ff;--c-cash:#0a84ff;--c-tw:#40c8b8;--c-os:#bf5af2;--warn:#ffb340;--warn-bg:#33270f;--up:#ff6961;--down:#30d158;--ok:#30d158;--sk:#2c2c2e;--sk2:#3a3a3c}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scrollbar-color:var(--line) transparent}
+::selection{background:color-mix(in srgb,var(--acc) 28%,transparent)}
+::placeholder{color:var(--mut);opacity:1}
+input,select,button{caret-color:var(--acc)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--card);padding:8px 14px;border-radius:8px;z-index:10}.skip:focus{left:8px}
+.ic{flex:none}.delta .ic{vertical-align:-1px}.chip .ic{width:11px;height:11px}
+.shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;overflow:auto;background:var(--card);padding:28px 16px 20px;display:flex;flex-direction:column;gap:24px}
+.sidebar h1{font-size:22px;letter-spacing:-.02em;margin:0 12px;font-weight:700}
+nav{display:grid;gap:2px}nav a{text-decoration:none;color:var(--mut);font-size:15px;padding:9px 12px;border-radius:10px}
+nav a:hover{background:var(--side);color:var(--ink)}
+nav a[aria-current]{background:var(--side);color:var(--ink);font-weight:600}
+.stat{margin:auto 12px 0;font-size:12.5px;color:var(--mut)}
+main{padding:32px 40px 80px;max-width:1360px;width:100%}
+#root{display:grid;gap:20px}
+section{scroll-margin-top:16px}
+.card{background:var(--card);border-radius:20px;padding:24px 28px;min-width:0}
+h2{font-size:19px;letter-spacing:-.01em;margin:0 0 16px;font-weight:700;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h2 .r{margin-left:auto;font-size:13px;font-weight:400;color:var(--mut)}
+.l{color:var(--mut);font-size:14px}
+.kpis{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:20px}
+.big{font-size:clamp(40px,4.4vw,64px);line-height:1.05;font-weight:700;letter-spacing:-.035em;font-variant-numeric:tabular-nums;margin:6px 0 10px;white-space:nowrap}.big i{font-style:normal;font-size:.4em;font-weight:500;color:var(--mut);margin-right:6px;letter-spacing:0}
+.val{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums;margin:6px 0 8px}
+.delta{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}.delta.up{color:var(--up)}.delta.down{color:var(--down)}.delta small{display:block;margin-top:2px;font-weight:400;color:var(--mut);font-size:13px}
+.cert{margin:6px 0 0;font-size:13.5px}.cert a{color:var(--mut)}.cert a:hover{color:var(--ink)}
+.seg{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;background:var(--line);margin-top:14px}.seg i{display:block;min-width:3px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--warn);background:var(--warn-bg);border-radius:999px;padding:3px 12px;text-decoration:none}
+.badge.okb{color:var(--ok);background:var(--side)}
+.row2{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:20px;align-items:start}
+.cols{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px;align-items:start}
+.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.donut{display:block;margin:4px auto 14px}
+.donut text{fill:var(--ink)}
+.comp{display:grid;gap:10px;font-size:14.5px}.comp div{display:flex;justify-content:space-between;gap:8px}.comp span{white-space:nowrap}.comp b{font-variant-numeric:tabular-nums;font-weight:600}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.src{list-style:none;margin:0;padding:0;display:grid}.src li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14.5px}.src li:last-child{border:0}
+.src small{grid-column:1;color:var(--mut);font-size:12.5px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;white-space:nowrap;grid-row:1/3;grid-column:2;align-self:center}
+.chip.ok{color:var(--ok)}.chip.stale,.chip.partial{color:var(--warn)}.chip.miss{color:var(--mut)}
+.sel{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:400}
+select,input[type=search]{background:var(--side);color:var(--ink);border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;min-height:40px}
+.cw{outline-offset:4px;border-radius:8px}.cw svg{display:block;touch-action:pan-y;cursor:crosshair}
+svg text{fill:var(--mut);font-size:11px}
+.rd{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}.rd p{margin:0 0 8px;font-size:14px}.rd .sc{max-height:240px}
+.sc{overflow:auto}.page[data-page=transactions] .sc{max-height:75vh}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--mut);text-align:left;border-bottom:1px solid var(--line);padding:8px 10px;font-size:12.5px;white-space:nowrap;position:sticky;top:0;background:var(--card)}
+td{padding:10px;border-bottom:1px solid var(--line)}tr:last-child td{border-bottom:0}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}th.num{text-align:right}
+th button{all:inherit;cursor:pointer;padding:8px 4px;margin:-8px -4px;display:inline;border-radius:4px}th button:hover{color:var(--ink)}
+tr.grp td{background:var(--side);font-weight:600;font-size:13px}
+td small{display:block;color:var(--mut);font-size:12px}.dt{white-space:nowrap}.mo{display:none}
+.muted{color:var(--mut)}
+.note{font-size:12.5px;color:var(--mut);margin:12px 0 0}
+.legend{display:flex;gap:16px;font-size:12.5px;color:var(--mut);margin-top:10px;flex-wrap:wrap}
+.alert{border:1px solid var(--warn);background:var(--warn-bg)}.alert h2{color:var(--warn)}.alert details{border-top:1px solid var(--line);padding:8px 0;font-size:14px}.alert summary{cursor:pointer;font-weight:600}
+.empty{color:var(--mut);padding:28px;text-align:center}
+.sk{background:linear-gradient(90deg,var(--sk),var(--sk2),var(--sk));background-size:200% 100%;border-radius:10px;animation:sh 1.4s infinite linear}@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}html{scroll-behavior:auto}}
+.err{text-align:center;padding:40px 20px}.err button{margin-top:12px;background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 20px;font:inherit;cursor:pointer}
+details.lim summary{cursor:pointer;font-weight:600}details.lim ul{margin:10px 0 0;padding-left:20px;color:var(--mut);font-size:13.5px}
+.page{display:grid;gap:20px;align-content:start}.page[hidden]{display:none}
+.sumline{display:flex;align-items:center;gap:10px;text-decoration:none;font-size:14.5px;padding:16px 28px}.sumline span{flex:1}.sumline em{font-style:normal;color:var(--mut);font-size:13px;white-space:nowrap}.sumline:hover em{color:var(--ink)}
+details.rdwrap{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}details.rdwrap summary{cursor:pointer;font-weight:600;font-size:14px}details.rdwrap .rd{border:0;margin-top:10px;padding-top:0}
+.stack{display:grid;gap:20px}
+.cov{margin:8px 0 0;font-size:13px}.cov a{color:var(--mut)}.cov a:hover{color:var(--ink)}.hint{margin:6px 0 0}
+main:focus{outline:none}
+.linkbtn{background:none;border:0;color:var(--acc);font:inherit;font-size:13px;cursor:pointer;padding:8px 4px;margin:-8px 0}
+.gmail-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.gmail-row p{margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 14px;border-radius:10px;background:var(--side);color:var(--ink);font-size:13px;font-weight:600;line-height:1.4;text-decoration:none}
+.btn:hover{background:var(--line)}
+.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.gmail-alt{color:var(--mut);font-size:13px}.gmail-alt:hover{color:var(--ink)}
+svg a[data-m]{cursor:pointer}svg a[data-m]:hover rect{opacity:.75}svg a[data-m]:focus-visible{outline:2px solid var(--acc)}
+.gmail-form{display:grid;gap:10px;margin-top:12px;max-width:360px}
+.gmail-form label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.gmail-form input{background:var(--side);color:var(--ink);border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;min-height:40px}
+.gmail-form .btn{border:0;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.gmail-form .btn:disabled{opacity:.6;cursor:default}
+.gmail-form .note{margin:0}
+@media (max-width:1100px){.kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kpis>:first-child{grid-column:1/-1}.row2{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){
+.shell{display:block}.sidebar{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:16px 16px 8px}
+.sidebar h1{margin:0}nav{display:flex;overflow-x:auto;max-width:100%;gap:4px}nav a{white-space:nowrap}.stat{margin:0;width:100%}
+main{padding:12px 16px 56px}
+.kpis,.cols,.cols2{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:720px){#tx td,#sectbl td{overflow-wrap:anywhere}#tx .num,#tx .dt{white-space:nowrap}.opt{display:none}.mo{display:block}.card{padding:18px 16px}th,td{padding:8px 6px}.delta small{display:block;margin:2px 0 0}.kpis{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<div class="shell">
+<aside class="sidebar"><h1>資產追蹤</h1>
+<nav aria-label="頁面章節"><a href="#/overview">總覽</a><a href="#/accounts">帳戶</a><a href="#/securities">證券</a><a href="#/transactions">交易</a><a href="#/sources">資料來源</a></nav>
+<div class="stat" id="sub" role="status">載入中…</div></aside>
+<main id="main" tabindex="-1">
+<div id="root" aria-busy="true">
+  <div class="kpis"><div class="card"><div class="sk" style="height:96px"></div></div><div class="card"><div class="sk" style="height:96px"></div></div><div class="card"><div class="sk" style="height:96px"></div></div></div>
+  <div class="card"><div class="sk" style="height:300px"></div></div>
+</div>
+</main>
+</div>
+<script>
+let LABELS={};
+let gmailState=null;
+let gmailFormOpen=false;
+function gmailFormHtml(s){
+  const warn=s.state==="expired"&&s.method==="imap"?'<p class="note">應用程式密碼登入失敗，請重新輸入。</p>':"";
+  return `${warn}<p class="l">用 Gmail 應用程式密碼連線（需先開啟兩步驟驗證）。 <a class="gmail-alt" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">產生應用程式密碼</a></p>
+  <form class="gmail-form" id="gmailForm">
+    <label>Gmail 地址<input type="email" id="gmailEmail" autocomplete="username" required></label>
+    <label>應用程式密碼<input type="password" id="gmailPassword" autocomplete="off" required></label>
+    <button type="submit" class="btn" id="gmailSubmit">連線</button>
+    <p class="note" id="gmailError" role="alert" hidden></p>
+  </form>`;
+}
+function wireGmailForm(){
+  const f=$("#gmailForm");
+  if(!f)return;
+  f.onsubmit=async e=>{
+    e.preventDefault();
+    const btn=$("#gmailSubmit"),err=$("#gmailError");
+    btn.disabled=true;err.hidden=true;err.textContent="";
+    try{
+      const r=await fetch("/api/gmail/imap",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("#gmailEmail").value.trim(),password:$("#gmailPassword").value})});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(j.error||"連線失敗");
+      gmailState=j;gmailFormOpen=false;syncGmail();
+    }catch(x){
+      err.innerHTML=esc(x.message||"連線失敗");err.hidden=false;btn.disabled=false;
+    }
+  };
+}
+function syncGmail(){
+  const card=$("#gmail"),body=$("#gmailBody");
+  if(card&&body){
+    if(!gmailState){card.hidden=true;body.innerHTML=""}
+    else{
+      const s=gmailState;
+      let row="",form="";
+      if(s.state==="ok"){
+        const label=`已連線：${esc(s.email)}`;
+        row=`<div class="gmail-row"><p>${label}</p><button type="button" class="gmail-alt linkbtn" id="gmailChange">更換密碼</button><button type="button" class="gmail-alt linkbtn" id="gmailDisconnect">中斷連線</button></div>`;
+        if(gmailFormOpen)form=gmailFormHtml(s);
+      }else{
+        row=gmailFormHtml(s);
+      }
+      if(row){card.hidden=false;body.innerHTML=row+form}
+      else{card.hidden=true;body.innerHTML=""}
+      const ch=$("#gmailChange");
+      if(ch)ch.onclick=()=>{gmailFormOpen=!gmailFormOpen;syncGmail()};
+      const dc=$("#gmailDisconnect");
+      if(dc)dc.onclick=async()=>{
+        if(!confirm("刪除本機存的 Gmail 應用程式密碼？\n要讓這組密碼完全失效，請另外到 Google 帳號的「應用程式密碼」頁刪除它。"))return;
+        try{
+          const r=await fetch("/api/gmail/disconnect",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+          const j=await r.json().catch(()=>({}));
+          if(!r.ok)throw new Error(j.error||"中斷連線失敗");
+          gmailState=j;gmailFormOpen=false;syncGmail();
+        }catch(x){
+          alert(x.message||"中斷連線失敗");
+        }
+      };
+      wireGmailForm();
+    }
+  }
+  const hint=$("#gmailhint");
+  if(hint){
+    if(gmailState&&gmailState.state!=="ok"){hint.innerHTML='Gmail 尚未連線，到<a href="#/sources">資料來源</a>設定。';hint.hidden=false}
+    else{hint.hidden=true;hint.innerHTML=""}
+  }
+}
+const CAT={spend:"支出",income:"收入",internal:"內部轉帳",securities:"證券交割",unknown:"未知"};
+const CATS=[["cash","現金（銀行）","var(--c-cash)"],["stock_tw","國內股票","var(--c-tw)"],["stock_os","海外證券","var(--c-os)"]];
+const nf=new Intl.NumberFormat("zh-TW",{maximumFractionDigits:0});
+const n=x=>x==null?"—":nf.format(Math.round(x));
+const orgName=b=>LABELS[b]||b;
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $=s=>document.querySelector(s);
+const wan=v=>(v/10000).toLocaleString("zh-TW",{maximumFractionDigits:1})+"萬";
+function niceTicks(max,cnt){const raw=max/cnt,mag=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].map(k=>k*mag).find(x=>x>=raw),top=Math.ceil(max/st)*st,t=[];for(let v=0;v<=top+1e-9;v+=st)t.push(v);return t}
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const age=a=>Math.round((new Date(iso(new Date()))-new Date(a))/864e5);
+const svgi=(d,extra="")=>`<svg class="ic" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" ${extra}>${d}</svg>`;
+const IC={ok:svgi('<path d="M2 6.5l2.5 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'),
+stale:svgi('<path d="M6 1.8l4.8 8.4H1.2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6 5v2.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'),
+partial:svgi('<path d="M6 1.8l4.8 8.4H1.2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6 5v2.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'),
+miss:svgi('<path d="M2.5 6h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
+up:svgi('<path d="M6 2l5 8H1z" fill="currentColor"/>'),down:svgi('<path d="M6 10L1 2h10z" fill="currentColor"/>'),
+asc:svgi('<path d="M6 3l4 5H2z" fill="currentColor"/>'),desc:svgi('<path d="M6 9L2 4h8z" fill="currentColor"/>')};
+const CHIP={ok:"本期",stale:"逾期",partial:"部分過期",miss:"未入庫"};
+const chip=s=>`<span class="chip ${s}">${IC[s]}${CHIP[s]}</span>`;
+
+function sources(d){
+  const out=[],by={},hb={};
+  d.accounts.forEach(a=>{const s=by[a.bank]=by[a.bank]||{name:orgName(a.bank),date:a.as_of,old:a.as_of,detail:"月底餘額"};if(a.as_of>s.date)s.date=a.as_of;if(a.as_of<s.old)s.old=a.as_of});
+  Object.values(by).forEach(s=>{s.partial=s.old<s.date;if(s.partial)s.detail=`部分帳戶仍為 ${s.old} 的餘額，其餘為 ${s.date}`});
+  out.push(...Object.values(by));
+  d.holdings.forEach(h=>{const s=hb[h.bank]=hb[h.bank]||{name:orgName(h.bank),date:h.as_of,price:h.price_date};if(h.as_of>s.date)s.date=h.as_of;if(h.price_date>s.price)s.price=h.price_date});
+  Object.values(hb).forEach(s=>out.push({name:s.name,date:s.date,detail:`價格 ${s.price}`}));
+  d.liabilities.forEach(l=>out.push({name:orgName(l.bank),date:l.statement_date,detail:"信用卡帳單"}));
+  out.forEach(s=>{s.age=age(s.partial?s.old:s.date);s.status=s.partial?"partial":s.age>35?"stale":"ok"});
+  (d.skipped||[]).forEach(x=>out.push({name:x.name,date:null,detail:`${x.date?x.date+" ":""}收到但未入庫：${x.reason}`,status:"miss"}));
+  return out;
+}
+function delta(series){
+  const last=series.at(-1),dt=new Date(last.date),pm=iso(new Date(dt.getFullYear(),dt.getMonth(),0));
+  const ref=[...series].reverse().find(s=>s.date<=pm);
+  return ref?{ref,diff:last.net-ref.net,pct:ref.net?(last.net-ref.net)/ref.net*100:0}:null;
+}
+function layersFor(series,mode){
+  const catOf=p=>p.kind==="acct"?"cash":p.currency==="TWD"?"stock_tw":"stock_os";
+  const keyOf=p=>mode==="cat"?catOf(p):mode==="org"?p.bank:p.bank+"|"+p.label;
+  const nameOf=(k,p)=>mode==="cat"?CATS.find(c=>c[0]===k)[1]:mode==="org"?orgName(p.bank):orgName(p.bank)+" "+p.label;
+  const info={};
+  series.forEach(s=>s.parts.forEach(p=>{const k=keyOf(p);info[k]=info[k]||{k,name:nameOf(k,p)}}));
+  const val=(s,k)=>s.parts.filter(p=>keyOf(p)===k).reduce((t,p)=>t+p.v,0);
+  let ks=Object.keys(info);
+  if(mode==="cat")ks=CATS.map(c=>c[0]).filter(k=>info[k]);else ks.sort((x,y)=>val(series.at(-1),y)-val(series.at(-1),x));
+  return ks.map((k,i)=>({k,name:info[k].name,color:mode==="cat"?CATS.find(c=>c[0]===k)[2]:`hsl(${(i*137.5)%360} 48% 52%)`,vals:series.map(s=>val(s,k))}));
+}
+function bindTrend(series,stmtDates,ref,onPick){
+  let W=760,H=250;const L=56,R=10,T=30,B=30;
+  let mode="cat",idx=series.length-1;
+  const sel=$("#mode"),stk=$("#stk"),rd=$("#rd"),sum=$("#sum");
+  if(series.length<2){stk.innerHTML='<div class="empty">需要至少兩個時間點才畫得出趨勢</div>';return}
+  const t0=new Date(series[0].date),t1=new Date(series.at(-1).date),span=(t1-t0)||1;
+  const X=d=>L+(new Date(d)-t0)/span*(W-L-R);
+  const lastEst=[...series].reverse().find(s=>s.partial);
+  let ls=[];
+  const readout=()=>{
+    const s=series[idx],tot=s.assets||1;
+    rd.innerHTML=`<p><b>${s.date}</b>${s.partial?"　<span class=\"muted\">（證券股數以最早一份庫存回推）</span>":""}　資產 ${n(s.assets)}　負債 ${n(s.liabilities)}　淨資產 <b>${n(s.net)}</b></p>
+    <div class="sc"><table><tr><th scope="col">項目</th><th class="num" scope="col">金額（TWD）</th><th class="num" scope="col">占比</th></tr>${ls.filter(l=>l.vals[idx]).map(l=>`<tr><td><i class="sw" style="background:${l.color}"></i>${esc(l.name)}</td><td class="num">${n(l.vals[idx])}</td><td class="num">${(l.vals[idx]/tot*100).toFixed(1)}%</td></tr>`).join("")}</table></div>`;
+    onPick&&onPick(s,idx===series.length-1);
+    sum.textContent=`${s.date}，資產 ${n(s.assets)}，負債 ${n(s.liabilities)}，淨資產 ${n(s.net)}`;
+    const cl=stk.querySelector("#cur");if(cl){cl.setAttribute("x1",X(s.date));cl.setAttribute("x2",X(s.date))}
+  };
+  const wire=()=>{
+    const svg=stk.querySelector("#svg"),pick=e=>{
+      const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;let b=0;
+      series.forEach((s,i)=>{if(Math.abs(X(s.date)-x)<Math.abs(X(series[b].date)-x))b=i});
+      if(b!==idx){idx=b;readout()}
+    };
+    svg.addEventListener("pointermove",pick);svg.addEventListener("pointerdown",pick);
+  };
+  const paint=()=>{
+    W=Math.max(320,Math.min(760,$("#cw").clientWidth||760));H=W<500?246:266;
+    ls=layersFor(series,mode==="net"?"cat":mode);
+    if(mode==="net"){
+      const nets=series.map(x=>x.net),lo=Math.min(...nets),hi2=Math.max(...nets),st=niceTicks((hi2-lo)||1,3)[1]||1;
+      const a0=Math.floor(lo/st)*st,a1=Math.max(Math.ceil(hi2/st)*st,a0+st),Yn=v=>T+(1-(v-a0)/(a1-a0))*(H-T-B);
+      let gn="";for(let v=a0;v<=a1+1e-6;v+=st){const y=Yn(v);gn+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-8}" y="${y+4}" text-anchor="end">${wan(v)}</text>`}
+      const pts=series.map(x=>X(x.date).toFixed(1)+","+Yn(x.net).toFixed(1)).join(" ");
+      const tkn=stmtDates.filter(x=>x>=series[0].date).map(x=>`<path d="M${X(x)-4},${H-B+12} l4,-7 l4,7z" fill="var(--mut)"><title>對帳單 ${x}</title></path>`).join("");
+      const bln=ref&&ref.net>=a0&&ref.net<=a1?`<line x1="${L}" x2="${W-R}" y1="${Yn(ref.net)}" y2="${Yn(ref.net)}" stroke="var(--ink)" stroke-dasharray="4 3" stroke-opacity=".5"/><text x="${W-R-4}" y="${Yn(ref.net)-5}" text-anchor="end">上月底 ${ref.date.slice(5)}</text>`:"";
+      stk.innerHTML=`<svg id="svg" viewBox="0 0 ${W} ${H}" width="100%" aria-hidden="true">${gn}<text x="${L}" y="${H-4}">${series[0].date}</text><text x="${W-R}" y="${H-4}" text-anchor="end">${series.at(-1).date}</text><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linejoin="round"/>${tkn}${bln}<line id="cur" y1="${T}" y2="${H-B}" stroke="var(--ink)" stroke-width="1.4" stroke-dasharray="3 3"/></svg>`;
+      wire();readout();return;
+    }
+    const tks=niceTicks(Math.max(1,...series.map(s=>s.assets)),4),hi=tks.at(-1),Y=v=>T+(1-v/hi)*(H-T-B);
+    let g="";
+    for(const v of tks){const y=Y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-8}" y="${y+4}" text-anchor="end">${wan(v)}</text>`}
+    const ticks=[series[0],series.at(-1)].map((s,i)=>`<text x="${X(s.date)}" y="${H-4}" text-anchor="${i?"end":"start"}">${s.date}</text>`).join("");
+    let base=series.map(()=>0),areas="";
+    for(const l of ls){
+      const top=series.map((s,i)=>base[i]+l.vals[i]);
+      const up=series.map((s,i)=>X(s.date).toFixed(1)+","+Y(top[i]).toFixed(1));
+      const dn=series.map((s,i)=>X(s.date).toFixed(1)+","+Y(base[i]).toFixed(1)).reverse();
+      areas+=`<polygon points="${up.concat(dn).join(" ")}" fill="${l.color}" fill-opacity=".82" stroke="var(--card)" stroke-width=".8"/>`;
+      base=top;
+    }
+    const cashOf=s=>s.parts.filter(p=>p.kind==="acct").reduce((t,p)=>t+p.v,0);
+    const nxt=lastEst?series[series.indexOf(lastEst)+1]:null;
+    const eIdx=lastEst?series.indexOf(lastEst):-1,eps=eIdx>=0?series.slice(0,eIdx+1):[];
+    const est=eps.length>1?`<polygon points="${eps.map(s=>X(s.date).toFixed(1)+","+Y(s.assets).toFixed(1)).concat(eps.map(s=>X(s.date).toFixed(1)+","+Y(cashOf(s)).toFixed(1)).reverse()).join(" ")}" fill="url(#hat)"/><text x="${L}" y="${T-12}" style="fill:var(--ink);font-weight:600">證券部分為回推估計</text>${nxt?`<line x1="${X(nxt.date)}" x2="${X(nxt.date)}" y1="${T-6}" y2="${H-B}" stroke="var(--ink)" stroke-dasharray="2 3" stroke-opacity=".6"/><text x="${W-R}" y="${T-12}" text-anchor="end" style="fill:var(--ink);font-weight:600">虛線右側：對帳單實際股數</text>`:""}`:"";
+    const tk=stmtDates.filter(d=>d>=series[0].date).map(d=>`<path d="M${X(d)-4},${H-B+12} l4,-7 l4,7z" fill="var(--mut)"><title>對帳單 ${d}</title></path>`).join("");
+    stk.innerHTML=`<svg id="svg" viewBox="0 0 ${W} ${H}" width="100%" aria-hidden="true"><defs><pattern id="hat" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="var(--ink)" stroke-opacity=".38" stroke-width="1.2"/></pattern></defs>${g}${ticks}${areas}${est}${tk}${ref&&ref.assets>0?`<line x1="${L}" x2="${W-R}" y1="${Y(ref.assets)}" y2="${Y(ref.assets)}" stroke="var(--ink)" stroke-dasharray="4 3" stroke-opacity=".5"/><text x="${W-R-4}" y="${Y(ref.assets)-5}" text-anchor="end">上月底 ${ref.date.slice(5)}</text>`:""}<line id="cur" y1="${T}" y2="${H-B}" stroke="var(--ink)" stroke-width="1.4" stroke-dasharray="3 3"/></svg>`;
+    wire();
+    readout();
+  };
+  $("#cw").addEventListener("keydown",e=>{
+    const k={ArrowLeft:-1,ArrowRight:1}[e.key];
+    if(k){idx=Math.max(0,Math.min(series.length-1,idx+k));readout();e.preventDefault()}
+    else if(e.key==="Home"){idx=0;readout();e.preventDefault()}else if(e.key==="End"){idx=series.length-1;readout();e.preventDefault()}
+  });
+  sel.onchange=()=>{mode=sel.value;paint()};
+  let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(paint,120)});
+  paint();
+  return i=>{idx=i;readout()};
+}
+function monthChart(months){
+  const ms=months.filter(m=>m.spend!=null||m.income!=null);
+  if(!ms.length)return '<div class="empty">還沒有交易資料</div>';
+  const W=420,H=236,L=52,R=8,T=10,B=64,cur=iso(new Date()).slice(0,7);
+  const tks=niceTicks(Math.max(1,...ms.flatMap(m=>[Math.abs(m.spend||0),m.income||0])),3),hi=tks.at(-1);
+  const bw=(W-L-R)/ms.length,Y=v=>T+(1-v/hi)*(H-T-B);
+  let g="";
+  for(const v of tks){const y=Y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-6}" y="${y+4}" text-anchor="end">${wan(v)}</text>`}
+  const bars=ms.map((m,i)=>{
+    const x=L+i*bw,w=Math.min(26,bw*.34),inc=m.income||0,sp=Math.abs(m.spend||0),ing=m.month===cur;
+    const st=(c)=>ing?`fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="3 2"`:`fill="${c}"`;
+    return `<a href="#/transactions" data-m="${m.month}" data-c="income" aria-label="${m.month} 收入明細"><rect x="${x+bw/2-w-1}" y="${Y(inc)}" width="${w}" height="${Math.max(0,H-B-Y(inc))}" ${st("var(--ink)")} rx="2"><title>${m.month} 收入 ${n(inc)}（點選看明細）</title></rect></a>
+    <a href="#/transactions" data-m="${m.month}" data-c="spend" aria-label="${m.month} 支出明細"><rect x="${x+bw/2+1}" y="${Y(sp)}" width="${w}" height="${Math.max(0,H-B-Y(sp))}" ${st("var(--mut)")} rx="2"><title>${m.month} 支出 ${n(sp)}（點選看明細）</title></rect></a>
+    <text x="${x+bw/2}" y="${H-B+16}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${m.month.slice(2)}${ing?"（進行中）":""}</text>
+    <text x="${x+bw/2}" y="${H-B+32}" text-anchor="middle">收入 ${n(inc)}</text><text x="${x+bw/2}" y="${H-B+47}" text-anchor="middle">支出 ${n(sp)}</text>`}).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="每月收入與支出長條圖，金額標在各月份下方">${g}${bars}</svg>
+  <div class="legend"><span><i class="sw" style="background:var(--ink)"></i>收入</span><span><i class="sw" style="background:var(--mut)"></i>支出</span><span>不含內部轉帳與證券交割；虛線框＝本月尚未結束；點長條看明細</span></div>`;
+}
+function issuesBox(issues){
+  if(!issues.length)return"";
+  const todo={error:"檔案無法讀取或解密；確認 secrets.env 的密碼規則是否符合這家。",warning:"驗算失敗或格式不符，所以沒有入庫；原檔保留，等 parser 更新後會自動重試。"};
+  return `<section class="card alert" role="alert"><h2>有 ${issues.length} 份對帳單沒入庫，下列數字可能不完整</h2>${issues.map(i=>`<details><summary>${esc(i.source)}　<span class="muted">${esc(i.status)}</span></summary><p style="margin:8px 0 4px">${esc(String(i.message).slice(0,400))}</p><p class="note"><b>建議：</b>${todo[i.status]||"請查看 ingest log。"}</p></details>`).join("")}</section>`;
+}
+function acctTable(A){
+  const nz=A.filter(a=>(a.balance_twd||0)!==0),hidden=A.length-nz.length;
+  const by={};nz.forEach(a=>(by[a.bank]=by[a.bank]||[]).push(a));
+  const rows=Object.entries(by).map(([b,xs])=>`<tr class="grp"><td colspan="2">${orgName(b)}</td><td class="num opt"></td><td class="num">${n(xs.reduce((s,a)=>s+(a.balance_twd||0),0))}</td></tr>`+xs.map(a=>`<tr><td>${esc(a.product||"帳戶")}<small>${esc(a.account)}</small></td><td class="opt muted">${a.currency}</td><td class="num opt">${a.currency==="TWD"?"":nf.format(a.balance)}</td><td class="num">${n(a.balance_twd)}</td></tr>`).join("")).join("");
+  return `<div class="sc"><table><thead><tr><th scope="col">帳戶</th><th class="opt" scope="col">幣別</th><th class="num opt" scope="col">原幣餘額</th><th class="num" scope="col">折合台幣</th></tr></thead><tbody>${rows}</tbody></table></div>${hidden?`<p class="note">已隱藏 ${hidden} 個餘額為 0 的帳戶</p>`:""}`;
+}
+function secTable(H){
+  if(!H.length)return'<div class="empty">沒有資料</div>';
+  let key="market_value_twd",dir=-1;
+  const draw=()=>{
+    const rows=[...H].sort((a,b)=>dir*((a[key]??0)-(b[key]??0)||0));
+    const tot=H.reduce((s,h)=>s+(h.market_value_twd||0),0);
+    const th=(k,t,c="")=>`<th class="${c}" scope="col" aria-sort="${key===k?(dir<0?"descending":"ascending"):"none"}"><button type="button" data-k="${k}">${t}${key===k?" "+(dir<0?IC.desc:IC.asc):""}</button></th>`;
+    $("#sectbl").innerHTML=`<table><thead><tr><th scope="col">券商</th><th scope="col">標的</th>${th("shares","股數","num opt")}<th class="num opt" scope="col">價格</th>${th("market_value_twd","折合台幣","num")}<th class="num opt" scope="col">價格日期</th></tr></thead><tbody>${rows.map(h=>`<tr><td>${orgName(h.bank)}</td><td>${esc(h.ticker)}<small>${esc(h.name||"")}</small><small class="mo">${h.currency} ${(+h.price).toLocaleString("zh-TW",{maximumFractionDigits:2})}・${h.price_date}</small></td><td class="num opt">${nf.format(h.shares)}</td><td class="num opt">${h.currency} ${(+h.price).toLocaleString("zh-TW",{maximumFractionDigits:2})}</td><td class="num">${n(h.market_value_twd)}</td><td class="num opt">${h.price_date}${h.live?'<small>行情更新</small>':'<small>對帳單</small>'}</td></tr>`).join("")}<tr class="grp"><td colspan="2">合計</td><td class="opt"></td><td class="opt"></td><td class="num">${n(tot)}</td><td class="opt"></td></tr></tbody></table>`;
+    $("#sectbl").querySelectorAll("th button").forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(key===k)dir*=-1;else{key=k;dir=-1}draw()});
+  };
+  return {html:'<div class="sc" id="sectbl"></div>',init:draw};
+}
+
+const PAGES=["overview","accounts","securities","transactions","sources"];
+function route(){
+  const h=location.hash.replace(/^#\/?/,"")||"overview";
+  if(h==="main")return;
+  const p=PAGES.includes(h)?h:"overview";
+  document.querySelectorAll(".page").forEach(e=>{e.hidden=e.dataset.page!==p});
+  document.querySelectorAll("nav a").forEach(a=>a.getAttribute("href")==="#/"+p?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  scrollTo(0,0);
+  const L2={overview:"總覽",accounts:"帳戶",securities:"證券",transactions:"交易",sources:"資料來源"};
+  document.title=`${L2[p]}｜資產追蹤`;
+  if(p==="overview")dispatchEvent(new Event("resize"));
+}
+addEventListener("hashchange",()=>{route();document.getElementById("main").focus({preventScroll:true})});
+function compView(comp,tot){
+  const R=62,C=2*Math.PI*R;let off=0;tot=tot||1;
+  const svg=`<svg class="donut" viewBox="0 0 160 160" width="168" height="168" role="img" aria-label="資產組成：${comp.map(c=>c[0]+" "+(c[1]/tot*100).toFixed(0)+"%").join("，")}"><circle cx="80" cy="80" r="${R}" fill="none" stroke="var(--line)" stroke-width="18"/>${comp.map(c=>{const len=Math.max(0,c[1])/tot*C,el=`<circle cx="80" cy="80" r="${R}" fill="none" stroke="${c[2]}" stroke-width="18" stroke-dasharray="${Math.max(0,len-2).toFixed(1)} ${(C-len+2).toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 80 80)"/>`;off+=len;return el}).join("")}<text x="80" y="76" text-anchor="middle" style="font-size:11px;fill:var(--mut)">資產合計</text><text x="80" y="96" text-anchor="middle" style="font-size:16px;font-weight:700">${nf.format(Math.round(tot/10000))}萬</text></svg>`;
+  return svg+`<div class="comp">${comp.map(c=>`<div><span><i class="sw" style="background:${c[2]}"></i>${c[0]}　${(c[1]/tot*100).toFixed(1)}%</span><b>${n(c[1])}</b></div>`).join("")}</div>`;
+}
+function render(d){
+  LABELS=d.labels||{};
+  const root=$("#root");root.removeAttribute("aria-busy");
+  if(!d.as_of){root.innerHTML='<section class="card" id="gmail" aria-labelledby="gh" hidden><h2 id="gh">Gmail 連線</h2><div id="gmailBody"></div></section><div class="card empty">資料庫是空的。連線 Gmail 後執行 <code>python -m store.sync</code> 匯入對帳單。</div>';$("#sub").textContent="尚無資料";syncGmail();return}
+  const A=d.accounts,H=d.holdings||[],L=d.series.at(-1);
+  const est=((L&&L.parts)||[]).filter(p=>p.est).reduce((s,p)=>s+(p.v||0),0);
+  const cash=A.reduce((s,a)=>s+(a.balance_twd||0),0)+est,sec=H.reduce((s,h)=>s+(h.market_value_twd||0),0),tot=cash+sec;
+  const tw=H.filter(h=>h.currency==="TWD").reduce((s,h)=>s+(h.market_value_twd||0),0),os=sec-tw;
+  const debt=d.liabilities.reduce((s,l)=>s+l.total_due,0),dl=delta(d.series),src=sources(d);
+  const okN=src.filter(s=>s.status==="ok").length;
+  const comp=[["現金（銀行）",cash,"var(--c-cash)"],["國內股票",tw,"var(--c-tw)"],["海外證券",os,"var(--c-os)"]];
+  const stmtDates=[...new Set(d.statements.map(s=>s.ref_date))].sort();
+  const sc=secTable(H);
+  $("#sub").textContent=`資料截至 ${d.as_of} · ${d.statements.length} 份對帳單${d.quotes_at?` · 行情 ${d.quotes_at.slice(5,16).replace("T"," ")}`:""}`;
+  const bad=src.filter(x=>x.status==="stale"||x.status==="partial").length;
+  root.innerHTML=`${issuesBox(d.issues)}
+  <div class="page" data-page="overview">
+  <div class="kpis">
+    <section class="card" aria-labelledby="nw"><div class="l" id="nw">淨資產</div>
+      <div class="big"><i>NT$</i>${n(tot-debt)}</div>
+      ${dl?`<div class="delta ${dl.diff>=0?"up":"down"}">${dl.diff>=0?IC.up:IC.down} ${dl.diff>=0?"+":"−"}${n(Math.abs(dl.diff))}（${dl.diff>=0?"+":"−"}${Math.abs(dl.pct).toFixed(1)}%）<small>較上月底 ${dl.ref.date}，含股價變動；紅漲綠跌</small></div>`:'<div class="l">尚無上月底資料可比較</div>'}
+      <p class="cov"><a href="#/sources">已納入 ${src.filter(x=>x.status!=="miss").length} 個來源${bad?`（${bad} 個過期或部分過期）`:""}${(d.skipped||[]).length?`・${d.skipped.length} 份收到但未入庫`:""}</a></p>
+      <p class="cov" id="gmailhint" hidden></p>
+    </section>
+    <section class="card" aria-labelledby="as"><div class="l" id="as">資產</div>
+      <div class="val">${n(tot)}</div>
+      <div class="l">銀行 ${n(cash)} ＋ 證券 ${n(sec)}${est?`<small>銀行含未交割／應收股款估計 ${est>0?"+":"−"}${n(Math.abs(est))}</small>`:""}</div>
+    </section>
+    <section class="card" aria-labelledby="ld"><div class="l" id="ld">信用卡負債</div>
+      <div class="val">${n(debt)}</div>
+    </section>
+  </div>
+  <div class="row2">
+  <section class="card" id="trend" aria-labelledby="th"><h2 id="th">資產組成趨勢<label class="sel r" for="mode">檢視方式 <select id="mode"><option value="cat">依類別</option><option value="org">依銀行／券商</option><option value="item">依個別帳戶與股票</option><option value="net">淨資產單線（放大波動）</option></select></label></h2>
+    <div class="cw" id="cw" tabindex="0" role="group" aria-label="資產組成趨勢圖。按左右方向鍵逐日切換，Home 與 End 跳到最早與最新"><div id="stk"></div></div>
+    <p class="note hint">點選或移動到圖表上，右側的資產組成會跟著那一天變；按 ← → 可逐日查看。</p>
+    <div class="legend"><span>${IC.up.replace("12","9")} 對帳單到達日</span><span>斜線區＝證券股數依買賣明細自最早庫存回推，為估計值（現金不受影響）</span><span>現金依交易明細逐日推算</span></div>
+    <div id="sum" class="sr" aria-live="polite" style="position:absolute;left:-9999px"></div><details class="rdwrap"><summary>查看當日明細</summary><div class="rd" id="rd"></div></details></section>
+  <section class="card" aria-labelledby="ch"><h2 id="ch">資產組成<span class="r" id="compNote" aria-live="polite"></span></h2><div id="compBox">${compView(comp,tot)}</div></section>
+  </div>
+  </div>
+  <div class="page" data-page="accounts" hidden>
+  <div class="cols">
+    <section class="card late" id="accounts" aria-labelledby="ah"><h2 id="ah">銀行帳戶<span class="r">合計 ${n(cash)}</span></h2>${acctTable(A)}</section>
+    <div class="stack">
+      <section class="card late" aria-labelledby="lh"><h2 id="lh">信用卡負債<span class="r">合計 ${n(debt)}</span></h2>
+        ${d.liabilities.length?`<div class="sc"><table><thead><tr><th scope="col">卡</th><th scope="col">結帳日</th><th class="num" scope="col">應繳</th></tr></thead><tbody>${d.liabilities.map(l=>`<tr><td>${orgName(l.bank)}<small>繳款截止 ${l.due_date||"—"}${l.due_date&&l.due_date<iso(new Date())?"，已過，可能已繳清":""}</small></td><td class="dt">${l.statement_date}</td><td class="num">${n(l.total_due)}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">沒有資料</div>'}
+        <p class="note">還款在銀行端算內部轉帳，不重複計成支出。</p></section>
+      <section class="card late" aria-labelledby="mh"><h2 id="mh">每月收支</h2>${monthChart(d.months)}</section>
+    </div>
+  </div>
+  </div>
+  <div class="page" data-page="securities" hidden>
+  <section class="card late" id="securities" aria-labelledby="sh"><h2 id="sh">證券持股<span class="r">合計 ${n(sec)}　價格每日收盤後更新</span></h2>${sc.html}</section>
+  </div>
+  <div class="page" data-page="transactions" hidden>
+  <section class="card late" id="transactions" aria-labelledby="xh"><h2 id="xh">交易
+    <span class="r" style="display:flex;gap:8px;flex-wrap:wrap"><label class="sel">月份 <select id="mon"><option value="">全部</option>${[...new Set(d.transactions.map(t=>t.date.slice(0,7)))].sort().reverse().map(m=>`<option value="${m}">${m}</option>`).join("")}</select></label><label class="sel">分類 <select id="cat"><option value="">全部</option>${Object.keys(CAT).map(c=>`<option value="${c}">${CAT[c]}</option>`).join("")}</select></label>
+    <label class="sel">搜尋 <input type="search" id="q" placeholder="摘要或備註"></label></span></h2>
+    <p class="note" id="txsum"></p>
+    <div class="sc"><table id="tx"></table></div></section>
+  </div>
+  <div class="page" data-page="sources" hidden>
+    <section class="card" id="gmail" aria-labelledby="gh" hidden><h2 id="gh">Gmail 連線</h2><div id="gmailBody"></div></section>
+    <section class="card" id="completeness" aria-labelledby="ct"><h2 id="ct">資料完整度<span class="r">${okN} / ${src.length} 本期</span></h2>
+      <ul class="src">${src.map(s=>`<li><span>${esc(s.name)}</span>${chip(s.status)}<small>${s.date?`${s.date}（${s.age} 天前）・`:""}${esc(s.detail)}</small></li>`).join("")}</ul>
+      <p class="note">不計算成本與損益。</p>
+    </section>
+  <section class="card late"><details class="lim" open><summary>資料來源與限制</summary><ul>
+    <li>資料來自銀行與券商寄到信箱的電子對帳單，由本機解析，不需手動輸入。</li>
+    <li>銀行餘額以對帳單日為準，兩份對帳單之間依交易明細逐日推算（與下一份對帳單核對無誤差）。賣股款項尚未入帳時，以「應收股款」估計；買賣在成交日就算入股票，款項以「未交割股款」於成交日先扣（或先加），所以現金線會比銀行實際餘額早兩個營業日變動。有券商的交割金額試算信時，從成交日起先扣（或先加）試算金額，直到銀行對帳單涵蓋交割日為止；交割日以對帳單或試算上的日期為準。</li>
+    <li>證券股數以對帳單為準；國內股票在最早一份庫存之前，依月對帳單的買賣明細回推（中間缺月份的明細時會有誤差）。買股資金若來自未追蹤的帳戶，淨資產會同步增加，不代表獲利。價格每日收盤後抓一次公開行情。</li>
+    <li>${(d.skipped||[]).length?`收到但未入庫：${d.skipped.map(x=>esc(`${x.name}（${x.date||""}，${x.reason}）`)).join("、")}。`:""}不計算成本與損益。</li>
+    <li>紅漲綠跌是台灣慣例，只用在金額變動；狀態一律同時有文字。</li></ul></details></section>  </div>`;
+  sc.init&&sc.init();
+  const catNames=["現金（銀行）","國內股票","海外證券"],catCol=["var(--c-cash)","var(--c-tw)","var(--c-os)"];
+  const setIdx=bindTrend(d.series,stmtDates,dl&&dl.ref,(pt,latest)=>{
+    const v=[0,0,0];pt.parts.forEach(q=>{v[q.kind==="acct"?0:q.currency==="TWD"?1:2]+=q.v});
+    $("#compBox").innerHTML=compView(catNames.map((nm,i)=>[nm,v[i],catCol[i]]),v[0]+v[1]+v[2]);
+    $("#compNote").innerHTML=latest?"":`${pt.date} <button type="button" class="linkbtn" id="backNow">回到最新</button>`;
+    const bn=$("#backNow");if(bn)bn.onclick=()=>setIdx&&setIdx(d.series.length-1);
+  });
+  route();
+  syncGmail();
+  const draw=()=>{
+    const c=$("#cat").value,mo=$("#mon").value,q=$("#q").value.trim().toLowerCase();
+    const rows=d.transactions.filter(t=>(!mo||t.date.startsWith(mo))&&(!c||t.category===c)&&(!q||(t.summary+" "+(t.memo||"")).toLowerCase().includes(q)));
+    const sum=k=>rows.filter(t=>t.category===k).reduce((s,t)=>s+(t.amount_twd??t.amount??0),0);
+    $("#txsum").textContent=`${rows.length} 筆・收入 ${n(sum("income"))}・支出 ${n(Math.abs(sum("spend")))}（不含內部轉帳與證券交割）`;
+    $("#tx").innerHTML=`<thead><tr><th scope="col">日期</th><th class="opt" scope="col">來源</th><th scope="col">摘要</th><th class="opt" scope="col">分類</th><th class="num" scope="col">金額</th></tr></thead><tbody>${rows.length?rows.map(t=>`<tr${t.category==="internal"?' class="muted"':""}><td class="dt">${t.date}</td><td class="opt">${orgName(t.bank)}</td><td>${esc(t.summary)}<small>${esc(t.memo||"")}</small></td><td class="opt">${CAT[t.category]||t.category}</td><td class="num">${n(t.amount_twd??t.amount)}</td></tr>`).join(""):'<tr><td colspan="5" class="empty">沒有符合的交易</td></tr>'}</tbody>`;
+  };
+  $("#cat").onchange=draw;$("#mon").onchange=draw;$("#q").oninput=draw;draw();
+  $("#root").addEventListener("click",e=>{
+    const a=e.target.closest("a[data-m]");if(!a)return;
+    const mon=$("#mon");if(![...mon.options].some(o=>o.value===a.dataset.m))return;
+    mon.value=a.dataset.m;$("#cat").value=a.dataset.c;$("#q").value="";draw();
+  });
+}
+function load(){
+  fetch("/api/summary").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(render).catch(()=>{
+    $("#sub").textContent="無法載入資料";
+    $("#root").removeAttribute("aria-busy");
+    $("#root").innerHTML='<div class="card err" role="alert"><b>暫時讀不到資料</b><p class="muted">本機服務可能剛重新啟動，或資料庫正在更新。你的資料沒有遺失。</p><button type="button" id="retry">重新載入</button></div>';
+    $("#retry").onclick=()=>{$("#sub").textContent="載入中…";load()};
+  });
+}
+load();
+fetch("/api/gmail/status").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{
+  if(j&&["missing","expired","ok"].includes(j.state)){gmailState=j;syncGmail()}
+}).catch(()=>{});
+</script>
+</body>
+</html>
