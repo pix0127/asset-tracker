@@ -6,6 +6,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY paths.py .
+COPY accounts.py .
 COPY secrets_file.py .
 COPY gmail ./gmail
 COPY parsers ./parsers
