@@ -7,7 +7,8 @@ import pytest
 import accounts
 import paths
 import secrets_file
-from store import db
+from gmail import imap
+from store import db, runner
 from web import server as web_server
 
 
@@ -30,6 +31,13 @@ def srv(tmp_path, monkeypatch):
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
+
+
+@pytest.fixture
+def started(monkeypatch):
+    calls = []
+    monkeypatch.setattr(runner, "start", lambda name: calls.append(name) or True)
+    return calls
 
 
 def _parse(raw):
@@ -127,7 +135,7 @@ def test_disconnect_only_touches_own_secrets(srv):
         secrets_file.update({"ID_NUMBER": "A123456789", "GMAIL_ADDRESS": "a@example.com", "GMAIL_APP_PASSWORD": "pw"}, p)
     status, data, _ = post(srv, {}, path="/api/gmail/disconnect", cookie=ca)
     assert status == 200
-    assert data == {"state": "missing", "email": None, "method": "imap"}
+    assert data == {"email": None, "gmail": "missing", "basic": False}
     assert secrets_file.load(pa) == {"ID_NUMBER": "A123456789"}
     assert secrets_file.load(pb) == {
         "ID_NUMBER": "A123456789",
@@ -161,7 +169,7 @@ def test_post_disconnect_removes_gmail_credentials(srv):
     )
     status, data, _ = post(srv, {}, path="/api/gmail/disconnect", cookie=c)
     assert status == 200
-    assert data == {"state": "missing", "email": None, "method": "imap"}
+    assert data == {"email": None, "gmail": "missing", "basic": False}
     assert secrets_file.load(p) == {"ID_NUMBER": "x"}
     assert p.stat().st_mode & 0o777 == 0o600
 
@@ -232,3 +240,152 @@ def test_register_write_error_is_500(srv, monkeypatch):
     monkeypatch.setattr(accounts, "register", boom)
     status, body, _ = post(srv, {"username": "alice", "password": "longenough"}, path="/api/register")
     assert status == 500 and "error" in body
+
+
+def test_settings_requires_all_four(srv, started):
+    c = register(srv, "alice")
+    status, body, _ = post(
+        srv,
+        {"id_number": "A123456789", "birthday": "19900101", "email": "", "password": ""},
+        path="/api/settings",
+        cookie=c,
+    )
+    assert status == 400 and started == []
+    assert body == {"error": "身分證字號、生日、Gmail 地址與應用程式密碼都要填"}
+
+
+def test_settings_saves_and_starts_sync(srv, started, monkeypatch):
+    monkeypatch.setattr(imap, "verify", lambda a, p: None)
+    monkeypatch.setattr(imap, "status", lambda s: {"state": "ok", "email": "a@example.com", "method": "imap"})
+    c = register(srv, "alice")
+    status, body, _ = post(
+        srv,
+        {"id_number": "a123456789", "birthday": "19900101", "email": "a@example.com", "password": "abcd efgh"},
+        path="/api/settings",
+        cookie=c,
+    )
+    assert status == 200 and started == ["alice"]
+    saved = secrets_file.load(accounts.user_paths("alice").secrets)
+    assert saved == {
+        "ID_NUMBER": "A123456789",
+        "BIRTHDAY": "19900101",
+        "GMAIL_ADDRESS": "a@example.com",
+        "GMAIL_APP_PASSWORD": "abcdefgh",
+    }
+    assert isinstance(body, dict)
+    assert body["settings"] == {"email": "a@example.com", "gmail": "ok", "basic": True}
+    assert set(body["sync"]) == {"state", "stage", "started", "last"}
+    dumped = json.dumps(body)
+    assert "A123456789" not in dumped and "19900101" not in dumped and "abcdefgh" not in dumped
+
+
+def test_settings_verify_failure_writes_nothing(srv, started, monkeypatch):
+    monkeypatch.setattr(imap, "verify", lambda a, p: "登入失敗")
+    c = register(srv, "alice")
+    status, body, _ = post(
+        srv,
+        {"id_number": "A123456789", "birthday": "19900101", "email": "a@example.com", "password": "abcdefgh"},
+        path="/api/settings",
+        cookie=c,
+    )
+    assert status == 400 and body == {"error": "登入失敗"} and started == []
+    assert not accounts.user_paths("alice").secrets.exists()
+
+
+@pytest.mark.parametrize("field,value", [("id_number", "123"), ("birthday", "19901340"), ("birthday", "199011")])
+def test_settings_rejects_bad_basic_data(srv, started, monkeypatch, field, value):
+    monkeypatch.setattr(imap, "verify", lambda a, p: None)
+    c = register(srv, "alice")
+    data = {"id_number": "A123456789", "birthday": "19900101", "email": "a@example.com", "password": "abcdefgh"}
+    data[field] = value
+    status, _, _ = post(srv, data, path="/api/settings", cookie=c)
+    assert status == 400 and started == []
+    assert not accounts.user_paths("alice").secrets.exists()
+
+
+def test_settings_partial_update_skips_verify(srv, started, monkeypatch):
+    monkeypatch.setattr(imap, "verify", lambda a, p: None)
+    monkeypatch.setattr(imap, "status", lambda s: {"state": "ok", "email": "a@example.com", "method": "imap"})
+    c = register(srv, "alice")
+    status, _, _ = post(
+        srv,
+        {"id_number": "A123456789", "birthday": "19900101", "email": "a@example.com", "password": "abcdefgh"},
+        path="/api/settings",
+        cookie=c,
+    )
+    assert status == 200
+
+    def boom(a, p):
+        raise AssertionError("verify should not be called")
+
+    monkeypatch.setattr(imap, "verify", boom)
+    status, _, _ = post(
+        srv,
+        {"id_number": "B223456789", "birthday": "", "email": "", "password": ""},
+        path="/api/settings",
+        cookie=c,
+    )
+    assert status == 200 and started == ["alice", "alice"]
+    saved = secrets_file.load(accounts.user_paths("alice").secrets)
+    assert saved["ID_NUMBER"] == "B223456789"
+    assert saved["GMAIL_APP_PASSWORD"] == "abcdefgh"
+
+
+def test_get_settings_never_returns_values(srv, started, monkeypatch):
+    monkeypatch.setattr(imap, "verify", lambda a, p: None)
+    monkeypatch.setattr(imap, "status", lambda s: {"state": "ok", "email": "a@example.com", "method": "imap"})
+    c = register(srv, "alice")
+    post(
+        srv,
+        {"id_number": "A123456789", "birthday": "19900101", "email": "a@example.com", "password": "abcdefgh"},
+        path="/api/settings",
+        cookie=c,
+    )
+    assert get(srv, "/api/settings", c) == (
+        200,
+        {"email": "a@example.com", "gmail": "ok", "basic": True},
+    )
+
+
+def test_sync_status_is_per_user(srv, monkeypatch):
+    def status(name):
+        return {"state": "idle", "stage": None, "started": None, "last": {"user": name}}
+
+    monkeypatch.setattr(runner, "status", status)
+    ca, cb = register(srv, "alice"), register(srv, "bob")
+    _, a = get(srv, "/api/sync/status", ca)
+    _, b = get(srv, "/api/sync/status", cb)
+    assert isinstance(a, dict) and isinstance(b, dict)
+    assert a["last"] == {"user": "alice"}
+    assert b["last"] == {"user": "bob"}
+
+
+def test_settings_password_only_verifies_merged_values(srv, started, monkeypatch):
+    seen = []
+    monkeypatch.setattr(imap, "verify", lambda a, p: seen.append((a, p)))
+    monkeypatch.setattr(imap, "status", lambda s: {"state": "ok", "email": "a@example.com", "method": "imap"})
+    c = register(srv, "alice")
+    full = {"id_number": "A123456789", "birthday": "19900101", "email": "a@example.com", "password": "abcdefgh"}
+    post(srv, full, path="/api/settings", cookie=c)
+    status, _, _ = post(srv, {"id_number": "", "birthday": "", "email": "", "password": "newpass1"}, path="/api/settings", cookie=c)
+    assert status == 200 and seen[-1] == ("a@example.com", "newpass1")
+
+
+def test_settings_reports_expired_and_missing(srv, monkeypatch):
+    c = register(srv, "alice")
+    secrets_file.update({"GMAIL_ADDRESS": "a@example.com"}, accounts.user_paths("alice").secrets)
+    assert get(srv, "/api/settings", c)[1] == {"email": None, "gmail": "missing", "basic": False}
+    secrets_file.update({"GMAIL_APP_PASSWORD": "pw"}, accounts.user_paths("alice").secrets)
+
+    def boom(s):
+        raise OSError("down")
+
+    monkeypatch.setattr(imap, "status", boom)
+    assert get(srv, "/api/settings", c)[1] == {"email": "a@example.com", "gmail": "expired", "basic": False}
+
+
+def test_old_gmail_routes_are_gone(srv):
+    c = register(srv, "alice")
+    assert get(srv, "/api/gmail/status", c)[0] == 404
+    status, _, _ = post(srv, {"email": "a@example.com", "password": "x"}, path="/api/gmail/imap", cookie=c)
+    assert status == 404

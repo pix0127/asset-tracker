@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -8,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from store import db, quotes
+from store import db, quotes, runner
 
 import accounts
 import secrets_file
@@ -16,6 +17,32 @@ from gmail import imap
 from web import auth
 
 import parsers
+
+ID_NUMBER_RE = re.compile(r"^[A-Z][0-9A-D]\d{8}$")
+ALL_FOUR_ERROR = "身分證字號、生日、Gmail 地址與應用程式密碼都要填"
+
+
+def _settings_for(user):
+    try:
+        secrets = secrets_file.load(accounts.user_paths(user).secrets)
+    except (OSError, UnicodeDecodeError):
+        secrets = {}
+    email = str(secrets.get("GMAIL_ADDRESS") or "").strip() or None
+    try:
+        data = imap.status(secrets)
+    except Exception:
+        data = {"state": "expired"}
+    if data is None:
+        gmail = "missing"
+        email = None
+    else:
+        gmail = data.get("state", "expired")
+    basic = bool(
+        str(secrets.get("ID_NUMBER") or "").strip()
+        and str(secrets.get("BIRTHDAY") or "").strip()
+    )
+    return {"email": email if gmail != "missing" else None, "gmail": gmail, "basic": basic}
+
 
 PAGE = Path(__file__).with_name("index.html")
 
@@ -90,14 +117,11 @@ class Handler(BaseHTTPRequestHandler):
             data["labels"] = parsers.labels()
             self._send_json(200, data)
             return
-        if path == "/api/gmail/status":
-            try:
-                data = imap.status(secrets_file.load(accounts.user_paths(user).secrets))
-                if data is None:
-                    data = {"state": "missing", "email": None, "method": "imap"}
-            except Exception:
-                data = {"state": "expired", "email": None}
-            self._send_json(200, data)
+        if path == "/api/settings":
+            self._send_json(200, _settings_for(user))
+            return
+        if path == "/api/sync/status":
+            self._send_json(200, runner.status(user))
             return
         self.send_error(404)
 
@@ -170,7 +194,7 @@ class Handler(BaseHTTPRequestHandler):
                 {"Set-Cookie": self._cookie_header("", 0)},
             )
             return
-        if path not in ("/api/gmail/imap", "/api/gmail/disconnect"):
+        if path not in ("/api/settings", "/api/gmail/disconnect"):
             self.send_error(404)
             return
         user = self._current_user()
@@ -184,23 +208,51 @@ class Handler(BaseHTTPRequestHandler):
             except OSError as e:
                 self._send_json(500, {"error": f"無法寫入設定檔：{type(e).__name__}"})
                 return
-            self._send_json(200, {"state": "missing", "email": None, "method": "imap"})
+            self._send_json(200, _settings_for(user))
             return
-        email = str(data.get("email") or "").strip()
-        password = "".join(str(data.get("password") or "").split())
-        if "@" not in email or not password:
-            self._send_json(400, {"error": "請輸入有效的 Gmail 地址與應用程式密碼"})
+        raw_id = "".join(str(data.get("id_number") or "").split()).upper()
+        if raw_id and not ID_NUMBER_RE.fullmatch(raw_id):
+            self._send_json(400, {"error": "身分證字號格式錯誤"})
             return
-        err = imap.verify(email, password)
-        if err:
-            self._send_json(400, {"error": err})
+        raw_birthday = str(data.get("birthday") or "").strip()
+        if raw_birthday:
+            try:
+                if not re.fullmatch(r"\d{8}", raw_birthday):
+                    raise ValueError
+                datetime.strptime(raw_birthday, "%Y%m%d")
+            except ValueError:
+                self._send_json(400, {"error": "生日格式錯誤"})
+                return
+        raw_email = str(data.get("email") or "").strip()
+        raw_password = "".join(str(data.get("password") or "").split())
+        existing = secrets_file.load(secrets_path)
+        id_number = raw_id or str(existing.get("ID_NUMBER") or "").strip()
+        birthday = raw_birthday or str(existing.get("BIRTHDAY") or "").strip()
+        email = raw_email or str(existing.get("GMAIL_ADDRESS") or "").strip()
+        password = raw_password or "".join(str(existing.get("GMAIL_APP_PASSWORD") or "").split())
+        if not (id_number and birthday and email and password):
+            self._send_json(400, {"error": ALL_FOUR_ERROR})
             return
+        if raw_email or raw_password:
+            err = imap.verify(email, password)
+            if err:
+                self._send_json(400, {"error": err})
+                return
         try:
-            secrets_file.update({"GMAIL_ADDRESS": email, "GMAIL_APP_PASSWORD": password}, secrets_path)
+            secrets_file.update(
+                {
+                    "ID_NUMBER": id_number,
+                    "BIRTHDAY": birthday,
+                    "GMAIL_ADDRESS": email,
+                    "GMAIL_APP_PASSWORD": password,
+                },
+                secrets_path,
+            )
         except OSError as e:
             self._send_json(500, {"error": f"無法寫入設定檔：{type(e).__name__}"})
             return
-        self._send_json(200, {"state": "ok", "email": email, "method": "imap"})
+        runner.start(user)
+        self._send_json(200, {"settings": _settings_for(user), "sync": runner.status(user)})
 
     def log_message(self, format, *args):
         pass
