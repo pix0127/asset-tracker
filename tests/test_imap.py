@@ -174,7 +174,7 @@ def test_archive_uses_imap_when_configured(tmp_path, monkeypatch):
     monkeypatch.setattr(imap, "fetch", fake_fetch)
     monkeypatch.setattr(imap, "uidvalidity", lambda conn: "12345")
 
-    gmail_client.archive()
+    assert gmail_client.archive() == 1
     day = datetime.fromtimestamp(ts).strftime("%Y%m%d")
     dest = tmp_path / "inbox" / key / f"{day}_{hashlib.sha1(pdf).hexdigest()[:8]}_對帳單.pdf"
     assert dest.read_bytes() == pdf
@@ -183,7 +183,7 @@ def test_archive_uses_imap_when_configured(tmp_path, monkeypatch):
     assert calls["search"] == [gmail_client.ARCHIVE_QUERY]
     assert calls["fetch"] == [b"42"]
 
-    gmail_client.archive()
+    assert gmail_client.archive() == 0
     files = [p for p in (tmp_path / "inbox").rglob("*") if p.is_file() and p.name != ".imap_state.json"]
     assert files == [dest]
     assert calls["connect"] == 2
@@ -215,9 +215,9 @@ def test_archive_fetches_only_new_uids(tmp_path, monkeypatch):
         return {"from": "Bank <bank@example.com>", "date": 1_700_000_000, "attachments": []}
 
     monkeypatch.setattr(imap, "fetch", fake_fetch)
-    gmail_client.archive()
+    assert gmail_client.archive() == 0
     assert fetched == [b"5", b"9"]
-    gmail_client.archive()
+    assert gmail_client.archive() == 0
     assert fetched == [b"5", b"9", b"12"]
 
 
@@ -245,15 +245,15 @@ def test_archive_rescans_when_query_or_uidvalidity_changes(tmp_path, monkeypatch
         return {"from": "Bank <bank@example.com>", "date": 1_700_000_000, "attachments": []}
 
     monkeypatch.setattr(imap, "fetch", fake_fetch)
-    gmail_client.archive()
+    assert gmail_client.archive() == 0
     assert fetched == [b"5"]
 
     uidvalidity_value[0] = "2"
-    gmail_client.archive()
+    assert gmail_client.archive() == 0
     assert fetched == [b"5", b"5"]
 
     monkeypatch.setattr(gmail_client, "ARCHIVE_QUERY", gmail_client.ARCHIVE_QUERY + " newer_than:1d")
-    gmail_client.archive()
+    assert gmail_client.archive() == 0
     assert fetched == [b"5", b"5", b"5"]
 
 

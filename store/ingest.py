@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pymupdf
 
+import accounts
 import parsers
 import secrets_file
 from paths import INBOX
@@ -67,24 +68,47 @@ def ingest_file(conn, path, secrets):
     return "入庫"
 
 
-def main():
-    secrets = load_secrets()
-    conn = db.connect()
+def run(conn, inbox: Path, secrets: dict, rebuild: bool = False) -> dict[str, int]:
     exts = parsers.extensions()
-    files = sorted((p for p in INBOX.glob("*/*") if p.suffix.lower() in exts), key=lambda p: (p.name, p.parent.name))
-    if "--rebuild" in sys.argv[1:]:
+    files = sorted((p for p in inbox.glob("*/*") if p.suffix.lower() in exts), key=lambda p: (p.name, p.parent.name))
+    if rebuild:
         if not files:
-            sys.exit(f"{INBOX} 沒有可解析的檔案，不重建（設定 ASSET_TRACKER_INBOX 指向原本的 inbox）")
+            sys.exit(f"{inbox} 沒有可解析的檔案，不重建（設定 ASSET_TRACKER_INBOX 指向原本的 inbox）")
         conn.execute("DELETE FROM statements")
         conn.execute("DELETE FROM ingest_log")
         conn.commit()
-    counts = {}
+    counts: dict[str, int] = {}
     for path in files:
         r = ingest_file(conn, path, secrets)
         counts[r] = counts.get(r, 0) + 1
         print(f"{r:<8}{path.parent.name}/{path.name[:40]}")
     db.classify(conn)
     print("\n" + "、".join(f"{k} {v}" for k, v in counts.items()))
+    return counts
+
+
+def main():
+    args = sys.argv[1:]
+    user = None
+    if "--user" in args:
+        i = args.index("--user")
+        if i + 1 >= len(args):
+            sys.exit("用法: python -m store.ingest [--rebuild] [--user <帳號>]")
+        user = args[i + 1]
+    if user is None and accounts.list_users():
+        sys.exit("已有帳號，請加 --user <帳號>")
+    if user is not None:
+        if user not in accounts.list_users():
+            sys.exit(f"找不到帳號：{user}")
+        up = accounts.user_paths(user)
+        secrets = secrets_file.load(up.secrets)
+        conn = db.connect(up.db)
+        inbox = up.inbox
+    else:
+        secrets = load_secrets()
+        conn = db.connect()
+        inbox = INBOX
+    run(conn, inbox, secrets, rebuild="--rebuild" in args)
     bad = conn.execute("SELECT source, status, message FROM ingest_log WHERE status IN ('warning','error')").fetchall()
     for b in bad:
         print(f"- [{b['status']}] {b['source']}: {b['message'][:200]}")

@@ -231,3 +231,11 @@ def test_ingest_retries_out_of_scope_when_parser_added(monkeypatch, tmp_path):
     monkeypatch.setattr(parsers, "SOURCES", [m])
     monkeypatch.setattr(db, "save_fake", lambda *a: None, raising=False)
     assert ingest.ingest_file(conn, path, {}) == "入庫"
+
+
+def test_run_returns_counts(tmp_path):
+    conn = db.connect(tmp_path / "t.db")
+    inbox = tmp_path / "inbox"
+    (inbox / "bank").mkdir(parents=True)
+    (inbox / "bank" / "a.pdf").write_bytes(b"fake bytes")
+    assert ingest.run(conn, inbox, {}) == {"略過": 1}

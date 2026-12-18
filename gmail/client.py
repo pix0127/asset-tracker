@@ -128,6 +128,7 @@ def archive():
         except Exception:
             pass
     print(f"新增 {new} 個 PDF，略過重複 {skipped} 個，略過已處理的信 {old} 封 → {INBOX}")
+    return new
 
 
 if __name__ == "__main__":
