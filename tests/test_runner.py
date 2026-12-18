@@ -212,3 +212,15 @@ def test_ingest_cli_user_uses_account_paths(env, monkeypatch):
         ingest.main()
     assert seen == {"inbox": up.inbox, "rebuild": True}
     assert up.db.exists() and not (env.db_root / "assets.db").exists()
+
+
+def test_tick_runs_only_ready_and_due(env, monkeypatch):
+    from store import daemon
+
+    accounts.register("bob", "longenough")
+    secrets_file.update({k: "x" for k in runner.REQUIRED}, accounts.user_paths("alice").secrets)
+    ran = []
+    monkeypatch.setattr(runner, "run", lambda n: ran.append(n) or True)
+    assert daemon.tick() == ["alice"] and ran == ["alice"]
+    accounts.user_paths("alice").stamp.write_text(datetime.now().isoformat())
+    assert daemon.tick(datetime.now()) == []

@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 from store import db, quotes
 
+import accounts
 import secrets_file
 from gmail import imap
 
@@ -139,13 +140,14 @@ def due(conn, now=None):
 
 def refresh_loop():
     while True:
-        try:
-            conn = db.connect()
-            if due(conn):
-                quotes.refresh(conn)
-            conn.close()
-        except Exception:
-            pass
+        for name in accounts.list_users():
+            try:
+                conn = db.connect(accounts.user_paths(name).db)
+                if due(conn):
+                    quotes.refresh(conn)
+                conn.close()
+            except Exception:
+                pass
         time.sleep(1800)
 
 
