@@ -14,5 +14,5 @@ COPY store ./store
 COPY tools ./tools
 COPY web ./web
 EXPOSE 8780
-HEALTHCHECK --interval=60s --timeout=5s CMD python -c "import urllib.request as u;u.urlopen('http://127.0.0.1:8780/api/summary',timeout=4)"
+HEALTHCHECK --interval=60s --timeout=5s CMD python -c "import urllib.request as u;u.urlopen('http://127.0.0.1:8780/healthz',timeout=4)"
 CMD ["python", "-m", "store.daemon"]
