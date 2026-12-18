@@ -8,6 +8,7 @@
 :root{--bg:#f5f5f7;--card:#fff;--side:#f5f5f7;--ink:#1d1d1f;--mut:#6e6e73;--line:#e5e5ea;--acc:#0071e3;--c-cash:#0a84ff;--c-tw:#30b0a0;--c-os:#bf5af2;--warn:#b34700;--warn-bg:#fff1e0;--up:#d70015;--down:#1a7431;--ok:#1a7431;--sk:#ececf0;--sk2:#f5f5f7}
 @media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--side:#2c2c2e;--ink:#f5f5f7;--mut:#a1a1a6;--line:#38383a;--acc:#2997ff;--c-cash:#0a84ff;--c-tw:#40c8b8;--c-os:#bf5af2;--warn:#ffb340;--warn-bg:#33270f;--up:#ff6961;--down:#30d158;--ok:#30d158;--sk:#2c2c2e;--sk2:#3a3a3c}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{scroll-behavior:smooth;scrollbar-color:var(--line) transparent}
 ::selection{background:color-mix(in srgb,var(--acc) 28%,transparent)}
 ::placeholder{color:var(--mut);opacity:1}
@@ -91,10 +92,15 @@ svg a[data-m]{cursor:pointer}svg a[data-m]:hover rect{opacity:.75}svg a[data-m]:
 .gmail-form .btn{border:0;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .gmail-form .btn:disabled{opacity:.6;cursor:default}
 .gmail-form .note{margin:0}
+.syncnote{margin:12px 0 0;font-size:13.5px;font-weight:600;color:var(--acc)}
+.syncnote.bad{color:var(--warn)}
+.syncbanner{padding:16px 28px;font-size:14px;font-weight:600;color:var(--acc)}
+.auth{max-width:380px;margin:36px auto;width:100%}
+.acct{margin:6px 12px 0;display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
 @media (max-width:1100px){.kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kpis>:first-child{grid-column:1/-1}.row2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){
 .shell{display:block}.sidebar{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:16px 16px 8px}
-.sidebar h1{margin:0}nav{display:flex;overflow-x:auto;max-width:100%;gap:4px}nav a{white-space:nowrap}.stat{margin:0;width:100%}
+.sidebar h1{margin:0}nav{display:flex;overflow-x:auto;max-width:100%;gap:4px}nav a{white-space:nowrap}.stat{margin:0;width:100%}.acct{margin:0;width:100%}
 main{padding:12px 16px 56px}
 .kpis,.cols,.cols2{grid-template-columns:minmax(0,1fr)}
 }
@@ -106,7 +112,7 @@ main{padding:12px 16px 56px}
 <div class="shell">
 <aside class="sidebar"><h1>資產追蹤</h1>
 <nav aria-label="頁面章節"><a href="#/overview">總覽</a><a href="#/accounts">帳戶</a><a href="#/securities">證券</a><a href="#/transactions">交易</a><a href="#/sources">資料來源</a></nav>
-<div class="stat" id="sub" role="status">載入中…</div></aside>
+<div class="stat" id="sub" role="status">載入中…</div><div class="acct" id="acct" hidden></div></aside>
 <main id="main" tabindex="-1">
 <div id="root" aria-busy="true">
   <div class="kpis"><div class="card"><div class="sk" style="height:96px"></div></div><div class="card"><div class="sk" style="height:96px"></div></div><div class="card"><div class="sk" style="height:96px"></div></div></div>
@@ -116,72 +122,258 @@ main{padding:12px 16px 56px}
 </div>
 <script>
 let LABELS={};
-let gmailState=null;
-let gmailFormOpen=false;
-function gmailFormHtml(s){
-  const warn=s.state==="expired"&&s.method==="imap"?'<p class="note">應用程式密碼登入失敗，請重新輸入。</p>':"";
+let me=null;
+let settings=null;
+let formOpen=false;
+let syncStatus=null;
+let syncDone=null;
+let syncTimer=null;
+
+function hhmm(iso){
+  const d=iso?new Date(iso):new Date();
+  if(isNaN(d))return "--:--";
+  return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+}
+function isComplete(s){return !!s&&s.gmail==="ok"&&s.basic===true}
+function authErr(){const e=new Error("unauthorized");e.auth=true;return e}
+async function apiFetch(url,opts){
+  const r=await fetch(url,opts);
+  if(r.status===401){showLogin();throw authErr()}
+  return r;
+}
+function stopSyncPoll(){
+  if(syncTimer){clearInterval(syncTimer);syncTimer=null}
+}
+function settingsFormHtml(s,editing){
+  const warn=s.gmail==="expired"?'<p class="note">應用程式密碼登入失敗，請重新輸入。</p>':"";
+  const req=editing?"":" required";
   return `${warn}<p class="l">用 Gmail 應用程式密碼連線（需先開啟兩步驟驗證）。 <a class="gmail-alt" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">產生應用程式密碼</a></p>
-  <form class="gmail-form" id="gmailForm">
-    <label>Gmail 地址<input type="email" id="gmailEmail" autocomplete="username" required></label>
-    <label>應用程式密碼<input type="password" id="gmailPassword" autocomplete="off" required></label>
-    <button type="submit" class="btn" id="gmailSubmit">連線</button>
-    <p class="note" id="gmailError" role="alert" hidden></p>
+  <form class="gmail-form" id="settingsForm">
+    ${editing?'<p class="note">留空表示不變</p>':""}
+    <label>身分證字號<input type="text" id="setId" autocomplete="off"${req}></label>
+    <label>生日<input type="text" id="setBirthday" placeholder="YYYYMMDD" inputmode="numeric" autocomplete="off"${req}></label>
+    <label>Gmail 地址<input type="email" id="setEmail" autocomplete="username"${req}></label>
+    <label>應用程式密碼<input type="password" id="setPassword" autocomplete="off"${req}></label>
+    <button type="submit" class="btn" id="setSubmit">儲存並開始同步</button>
+    <p class="note" id="setError" role="alert" hidden></p>
   </form>`;
 }
-function wireGmailForm(){
-  const f=$("#gmailForm");
+function wireSettingsForm(editing){
+  const f=$("#settingsForm");
   if(!f)return;
   f.onsubmit=async e=>{
     e.preventDefault();
-    const btn=$("#gmailSubmit"),err=$("#gmailError");
+    const btn=$("#setSubmit"),err=$("#setError");
+    const body={
+      id_number:$("#setId").value.trim(),
+      birthday:$("#setBirthday").value.trim(),
+      email:$("#setEmail").value.trim(),
+      password:$("#setPassword").value
+    };
+    if(!editing&&(!body.id_number||!body.birthday||!body.email||!body.password)){
+      err.textContent="四欄都必須填寫";err.hidden=false;return;
+    }
     btn.disabled=true;err.hidden=true;err.textContent="";
     try{
-      const r=await fetch("/api/gmail/imap",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("#gmailEmail").value.trim(),password:$("#gmailPassword").value})});
+      const r=await apiFetch("/api/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
       const j=await r.json().catch(()=>({}));
-      if(!r.ok)throw new Error(j.error||"連線失敗");
-      gmailState=j;gmailFormOpen=false;syncGmail();
+      if(!r.ok)throw new Error(j.error||"儲存失敗");
+      settings=j.settings||null;formOpen=false;renderSettings();renderHint();
+      if(j.sync){syncStatus={state:"running"};applySync(j.sync)}
     }catch(x){
-      err.innerHTML=esc(x.message||"連線失敗");err.hidden=false;btn.disabled=false;
+      if(x&&x.auth)return;
+      err.textContent=x.message||"儲存失敗";err.hidden=false;btn.disabled=false;
     }
   };
 }
-function syncGmail(){
+async function disconnectGmail(){
+  if(!confirm("刪除本機存的 Gmail 應用程式密碼？\n要讓這組密碼完全失效，請另外到 Google 帳號的「應用程式密碼」頁刪除它。"))return;
+  try{
+    const r=await apiFetch("/api/gmail/disconnect",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||"中斷連線失敗");
+    settings=j;formOpen=false;renderSettings();renderHint();
+  }catch(x){
+    if(x&&x.auth)return;
+    alert(x.message||"中斷連線失敗");
+  }
+}
+function renderSettings(){
   const card=$("#gmail"),body=$("#gmailBody");
-  if(card&&body){
-    if(!gmailState){card.hidden=true;body.innerHTML=""}
-    else{
-      const s=gmailState;
-      let row="",form="";
-      if(s.state==="ok"){
-        const label=`已連線：${esc(s.email)}`;
-        row=`<div class="gmail-row"><p>${label}</p><button type="button" class="gmail-alt linkbtn" id="gmailChange">更換密碼</button><button type="button" class="gmail-alt linkbtn" id="gmailDisconnect">中斷連線</button></div>`;
-        if(gmailFormOpen)form=gmailFormHtml(s);
-      }else{
-        row=gmailFormHtml(s);
-      }
-      if(row){card.hidden=false;body.innerHTML=row+form}
-      else{card.hidden=true;body.innerHTML=""}
-      const ch=$("#gmailChange");
-      if(ch)ch.onclick=()=>{gmailFormOpen=!gmailFormOpen;syncGmail()};
-      const dc=$("#gmailDisconnect");
-      if(dc)dc.onclick=async()=>{
-        if(!confirm("刪除本機存的 Gmail 應用程式密碼？\n要讓這組密碼完全失效，請另外到 Google 帳號的「應用程式密碼」頁刪除它。"))return;
-        try{
-          const r=await fetch("/api/gmail/disconnect",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
-          const j=await r.json().catch(()=>({}));
-          if(!r.ok)throw new Error(j.error||"中斷連線失敗");
-          gmailState=j;gmailFormOpen=false;syncGmail();
-        }catch(x){
-          alert(x.message||"中斷連線失敗");
-        }
-      };
-      wireGmailForm();
+  if(!card||!body)return;
+  if(!settings){card.hidden=true;body.innerHTML="";return}
+  card.hidden=false;
+  if(isComplete(settings)){
+    body.innerHTML=`<div class="gmail-row"><p>● 已連線 ${esc(settings.email)}・基本資料已設定</p><button type="button" class="gmail-alt linkbtn" id="settingsChange">修改</button><button type="button" class="gmail-alt linkbtn" id="settingsDisconnect">中斷連線</button></div>${formOpen?settingsFormHtml(settings,true):""}`;
+    $("#settingsChange").onclick=()=>{formOpen=!formOpen;renderSettings()};
+    $("#settingsDisconnect").onclick=disconnectGmail;
+    if(formOpen)wireSettingsForm(true);
+  }else{
+    body.innerHTML=settingsFormHtml(settings,false);
+    wireSettingsForm(false);
+  }
+}
+function renderHint(){
+  const hint=$("#gmailhint");
+  if(!hint)return;
+  if(settings&&!isComplete(settings)){
+    hint.innerHTML='還沒設定基本資料與 Gmail，到<a href="#/sources">資料來源</a>設定。';
+    hint.hidden=false;
+  }else{
+    hint.hidden=true;hint.innerHTML="";
+  }
+}
+function renderSync(){
+  let text="",bad=false;
+  if(syncStatus&&syncStatus.state==="running"){
+    const stage={fetch:"抓信中",ingest:"解析中",quotes:"更新股價…"}[syncStatus.stage]||"準備中";
+    text=`⟳ 正在同步：${stage}（${hhmm(syncStatus.started)} 開始）`;
+  }else if(syncDone){
+    if(syncDone.error){
+      text=`✗ ${hhmm(syncDone.finished)} 同步失敗：${syncDone.error}`;
+      bad=true;
+    }else{
+      text=`✓ ${hhmm(syncDone.finished)} 同步完成：新增 ${syncDone.new} 份、入庫 ${syncDone.ok} 份、失敗 ${syncDone.failed} 份`;
     }
   }
-  const hint=$("#gmailhint");
-  if(hint){
-    if(gmailState&&gmailState.state!=="ok"){hint.innerHTML='Gmail 尚未連線，到<a href="#/sources">資料來源</a>設定。';hint.hidden=false}
-    else{hint.hidden=true;hint.innerHTML=""}
+  const st=$("#syncStatus");
+  if(st){
+    st.textContent=text;st.hidden=!text;st.classList.toggle("bad",bad);
+  }
+  const bn=$("#syncBanner");
+  if(bn){
+    const running=!!(syncStatus&&syncStatus.state==="running");
+    bn.textContent=running?text:"";bn.hidden=!running;
+  }
+}
+function applySync(s){
+  const prev=syncStatus;
+  syncStatus=s;
+  if(s&&s.state==="running"){
+    syncDone=null;
+    if(!syncTimer)syncTimer=setInterval(pollSync,2500);
+  }else{
+    stopSyncPoll();
+    if(prev&&prev.state==="running"){
+      syncDone=s&&s.last?{finished:s.last.finished,new:s.last.new,ok:s.last.ok,failed:s.last.failed,error:s.last.error}:null;
+      if(me)load();
+    }
+  }
+  renderSync();
+}
+async function pollSync(){
+  const who=me;
+  if(!who)return;
+  try{
+    const r=await apiFetch("/api/sync/status");
+    if(!r.ok||me!==who)return;
+    const s=await r.json();
+    if(me===who)applySync(s);
+  }catch(x){
+    if(x&&x.auth)return;
+  }
+}
+async function loadSettings(){
+  const who=me;
+  if(!who)return;
+  try{
+    const r=await apiFetch("/api/settings");
+    if(!r.ok||me!==who)return;
+    const s=await r.json();
+    if(me!==who)return;
+    settings=s;renderSettings();renderHint();
+  }catch(x){
+    if(x&&x.auth)return;
+  }
+}
+function renderAccount(){
+  const el=$("#acct");
+  if(!el)return;
+  if(me){
+    el.innerHTML=`<span>${esc(me)}</span><button type="button" class="linkbtn" id="logoutBtn">登出</button>`;
+    el.hidden=false;
+    $("#logoutBtn").onclick=logout;
+  }else{
+    el.hidden=true;el.innerHTML="";
+  }
+}
+async function logout(){
+  try{
+    const r=await fetch("/api/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+    if(!r.ok)throw new Error(r.status);
+  }catch{
+    alert("登出失敗，請稍後再試");return;
+  }
+  showLogin();
+}
+function renderLogin(mode){
+  const reg=mode==="register";
+  const root=$("#root");
+  root.removeAttribute("aria-busy");
+  root.innerHTML=`<section class="card auth">
+    <h2>${reg?"註冊":"登入"}</h2>
+    <form class="gmail-form" id="authForm">
+      <label>帳號<input type="text" id="authUser" autocomplete="username" required></label>
+      <label>密碼<input type="password" id="authPass" autocomplete="${reg?"new-password":"current-password"}" required></label>
+      ${reg?'<label>再輸入密碼<input type="password" id="authPass2" autocomplete="new-password" required></label>':""}
+      <button type="submit" class="btn" id="authSubmit">${reg?"註冊":"登入"}</button>
+      <p class="note" id="authError" role="alert" hidden></p>
+      <p class="note"><button type="button" class="linkbtn" id="authSwitch">${reg?"已經有帳號？登入":"沒有帳號？註冊"}</button></p>
+    </form>
+  </section>`;
+  $("#authSwitch").onclick=()=>renderLogin(reg?"login":"register");
+  $("#authForm").onsubmit=async e=>{
+    e.preventDefault();
+    const btn=$("#authSubmit"),err=$("#authError");
+    const u=$("#authUser").value.trim(),p=$("#authPass").value;
+    if(reg&&p!==$("#authPass2").value){
+      err.textContent="兩次輸入的密碼不一致";err.hidden=false;return;
+    }
+    btn.disabled=true;err.hidden=true;err.textContent="";
+    try{
+      const r=await fetch(reg?"/api/register":"/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:u,password:p})});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(j.error||(reg?"註冊失敗":"登入失敗"));
+      me=j.user;
+      enterApp();
+    }catch(x){
+      err.textContent=x.message||(reg?"註冊失敗":"登入失敗");err.hidden=false;btn.disabled=false;
+    }
+  };
+}
+function showLogin(){
+  stopSyncPoll();
+  window.onresize=null;
+  me=null;settings=null;syncStatus=null;syncDone=null;formOpen=false;
+  const nav=document.querySelector(".sidebar nav");if(nav)nav.hidden=true;
+  const sub=$("#sub");if(sub){sub.hidden=true;sub.textContent=""}
+  renderAccount();
+  renderLogin("login");
+}
+function enterApp(){
+  const nav=document.querySelector(".sidebar nav");if(nav)nav.hidden=false;
+  const sub=$("#sub");if(sub){sub.hidden=false;sub.textContent="載入中…"}
+  settings=null;formOpen=false;syncStatus=null;syncDone=null;
+  stopSyncPoll();
+  renderAccount();
+  $("#root").innerHTML='<div class="card"><div class="sk" style="height:300px"></div></div>';
+  loadSettings();
+  pollSync();
+  load();
+}
+async function boot(){
+  try{
+    const r=await fetch("/api/me");
+    if(r.status===401){showLogin();return}
+    if(!r.ok)throw new Error(r.status);
+    const j=await r.json();
+    me=j.user;
+    enterApp();
+  }catch(x){
+    const sub=$("#sub");if(sub){sub.hidden=false;sub.textContent="無法載入資料"}
+    $("#root").removeAttribute("aria-busy");
+    $("#root").innerHTML='<div class="card err" role="alert"><b>暫時讀不到資料</b><p class="muted">本機服務可能剛重新啟動，或資料庫正在更新。你的資料沒有遺失。</p><button type="button" id="retry">重新載入</button></div>';
+    const retry=$("#retry");if(retry)retry.onclick=()=>boot();
   }
 }
 const CAT={spend:"支出",income:"收入",internal:"內部轉帳",securities:"證券交割",unknown:"未知"};
@@ -259,6 +451,7 @@ function bindTrend(series,stmtDates,ref,onPick){
     svg.addEventListener("pointermove",pick);svg.addEventListener("pointerdown",pick);
   };
   const paint=()=>{
+    if(!$("#cw"))return;
     W=Math.max(320,Math.min(760,$("#cw").clientWidth||760));H=W<500?246:266;
     ls=layersFor(series,mode==="net"?"cat":mode);
     if(mode==="net"){
@@ -298,7 +491,7 @@ function bindTrend(series,stmtDates,ref,onPick){
     else if(e.key==="Home"){idx=0;readout();e.preventDefault()}else if(e.key==="End"){idx=series.length-1;readout();e.preventDefault()}
   });
   sel.onchange=()=>{mode=sel.value;paint()};
-  let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(paint,120)});
+  let rt;window.onresize=()=>{clearTimeout(rt);rt=setTimeout(paint,120)};
   paint();
   return i=>{idx=i;readout()};
 }
@@ -365,7 +558,7 @@ function compView(comp,tot){
 function render(d){
   LABELS=d.labels||{};
   const root=$("#root");root.removeAttribute("aria-busy");
-  if(!d.as_of){root.innerHTML='<section class="card" id="gmail" aria-labelledby="gh" hidden><h2 id="gh">Gmail 連線</h2><div id="gmailBody"></div></section><div class="card empty">資料庫是空的。連線 Gmail 後執行 <code>python -m store.sync</code> 匯入對帳單。</div>';$("#sub").textContent="尚無資料";syncGmail();return}
+  if(!d.as_of){root.innerHTML='<section class="card" id="gmail" aria-labelledby="gh" hidden><h2 id="gh">基本資料與 Gmail</h2><div id="gmailBody"></div><p class="syncnote" id="syncStatus" role="status" hidden></p></section><div class="card empty">資料庫還是空的。填好上方的基本資料與 Gmail 就會自動開始抓取對帳單，抓完後這頁會自動更新。</div>';$("#sub").textContent="尚無資料";renderSettings();renderSync();return}
   const A=d.accounts,H=d.holdings||[],L=d.series.at(-1);
   const est=((L&&L.parts)||[]).filter(p=>p.est).reduce((s,p)=>s+(p.v||0),0);
   const cash=A.reduce((s,a)=>s+(a.balance_twd||0),0)+est,sec=H.reduce((s,h)=>s+(h.market_value_twd||0),0),tot=cash+sec;
@@ -379,6 +572,7 @@ function render(d){
   const bad=src.filter(x=>x.status==="stale"||x.status==="partial").length;
   root.innerHTML=`${issuesBox(d.issues)}
   <div class="page" data-page="overview">
+  <div class="card syncbanner" id="syncBanner" role="status" hidden></div>
   <div class="kpis">
     <section class="card" aria-labelledby="nw"><div class="l" id="nw">淨資產</div>
       <div class="big"><i>NT$</i>${n(tot-debt)}</div>
@@ -425,7 +619,7 @@ function render(d){
     <div class="sc"><table id="tx"></table></div></section>
   </div>
   <div class="page" data-page="sources" hidden>
-    <section class="card" id="gmail" aria-labelledby="gh" hidden><h2 id="gh">Gmail 連線</h2><div id="gmailBody"></div></section>
+    <section class="card" id="gmail" aria-labelledby="gh" hidden><h2 id="gh">基本資料與 Gmail</h2><div id="gmailBody"></div><p class="syncnote" id="syncStatus" role="status" hidden></p></section>
     <section class="card" id="completeness" aria-labelledby="ct"><h2 id="ct">資料完整度<span class="r">${okN} / ${src.length} 本期</span></h2>
       <ul class="src">${src.map(s=>`<li><span>${esc(s.name)}</span>${chip(s.status)}<small>${s.date?`${s.date}（${s.age} 天前）・`:""}${esc(s.detail)}</small></li>`).join("")}</ul>
       <p class="note">不計算成本與損益。</p>
@@ -445,7 +639,9 @@ function render(d){
     const bn=$("#backNow");if(bn)bn.onclick=()=>setIdx&&setIdx(d.series.length-1);
   });
   route();
-  syncGmail();
+  renderSettings();
+  renderHint();
+  renderSync();
   const draw=()=>{
     const c=$("#cat").value,mo=$("#mon").value,q=$("#q").value.trim().toLowerCase();
     const rows=d.transactions.filter(t=>(!mo||t.date.startsWith(mo))&&(!c||t.category===c)&&(!q||(t.summary+" "+(t.memo||"")).toLowerCase().includes(q)));
@@ -454,24 +650,28 @@ function render(d){
     $("#tx").innerHTML=`<thead><tr><th scope="col">日期</th><th class="opt" scope="col">來源</th><th scope="col">摘要</th><th class="opt" scope="col">分類</th><th class="num" scope="col">金額</th></tr></thead><tbody>${rows.length?rows.map(t=>`<tr${t.category==="internal"?' class="muted"':""}><td class="dt">${t.date}</td><td class="opt">${orgName(t.bank)}</td><td>${esc(t.summary)}<small>${esc(t.memo||"")}</small></td><td class="opt">${CAT[t.category]||t.category}</td><td class="num">${n(t.amount_twd??t.amount)}</td></tr>`).join(""):'<tr><td colspan="5" class="empty">沒有符合的交易</td></tr>'}</tbody>`;
   };
   $("#cat").onchange=draw;$("#mon").onchange=draw;$("#q").oninput=draw;draw();
-  $("#root").addEventListener("click",e=>{
+  $("#root").onclick=e=>{
     const a=e.target.closest("a[data-m]");if(!a)return;
     const mon=$("#mon");if(![...mon.options].some(o=>o.value===a.dataset.m))return;
     mon.value=a.dataset.m;$("#cat").value=a.dataset.c;$("#q").value="";draw();
-  });
+  };
 }
-function load(){
-  fetch("/api/summary").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(render).catch(()=>{
+async function load(){
+  const who=me;
+  try{
+    const r=await apiFetch("/api/summary");
+    if(!r.ok)throw new Error(r.status);
+    const d=await r.json();
+    if(me===who)render(d);
+  }catch(x){
+    if((x&&x.auth)||me!==who)return;
     $("#sub").textContent="無法載入資料";
     $("#root").removeAttribute("aria-busy");
     $("#root").innerHTML='<div class="card err" role="alert"><b>暫時讀不到資料</b><p class="muted">本機服務可能剛重新啟動，或資料庫正在更新。你的資料沒有遺失。</p><button type="button" id="retry">重新載入</button></div>';
-    $("#retry").onclick=()=>{$("#sub").textContent="載入中…";load()};
-  });
+    const retry=$("#retry");if(retry)retry.onclick=()=>{$("#sub").textContent="載入中…";loadSettings();pollSync();load()};
+  }
 }
-load();
-fetch("/api/gmail/status").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{
-  if(j&&["missing","expired","ok"].includes(j.state)){gmailState=j;syncGmail()}
-}).catch(()=>{});
+boot();
 </script>
 </body>
 </html>
