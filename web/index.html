@@ -85,6 +85,7 @@ main:focus{outline:none}
 .btn:hover{background:var(--line)}
 .btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .gmail-alt{color:var(--mut);font-size:13px}.gmail-alt:hover{color:var(--ink)}
+.mc-head{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin:0 0 8px}.mc-head .sel select{min-height:32px;padding:4px 8px;border-radius:8px;font-size:13px}.mc-read{font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}
 svg a[data-m]{cursor:pointer}svg a[data-m]:hover rect{opacity:.75}svg a[data-m]:focus-visible{outline:2px solid var(--acc)}
 .gmail-form{display:grid;gap:10px;margin-top:12px;max-width:360px}
 .gmail-form label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
@@ -496,22 +497,51 @@ function bindTrend(series,stmtDates,ref,onPick){
   return i=>{idx=i;readout()};
 }
 function monthChart(months){
-  const ms=months.filter(m=>m.spend!=null||m.income!=null);
-  if(!ms.length)return '<div class="empty">還沒有交易資料</div>';
-  const W=420,H=236,L=52,R=8,T=10,B=64,cur=iso(new Date()).slice(0,7);
-  const tks=niceTicks(Math.max(1,...ms.flatMap(m=>[Math.abs(m.spend||0),m.income||0])),3),hi=tks.at(-1);
-  const bw=(W-L-R)/ms.length,Y=v=>T+(1-v/hi)*(H-T-B);
-  let g="";
-  for(const v of tks){const y=Y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-6}" y="${y+4}" text-anchor="end">${wan(v)}</text>`}
-  const bars=ms.map((m,i)=>{
-    const x=L+i*bw,w=Math.min(26,bw*.34),inc=m.income||0,sp=Math.abs(m.spend||0),ing=m.month===cur;
-    const st=(c)=>ing?`fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="3 2"`:`fill="${c}"`;
-    return `<a href="#/transactions" data-m="${m.month}" data-c="income" aria-label="${m.month} 收入明細"><rect x="${x+bw/2-w-1}" y="${Y(inc)}" width="${w}" height="${Math.max(0,H-B-Y(inc))}" ${st("var(--ink)")} rx="2"><title>${m.month} 收入 ${n(inc)}（點選看明細）</title></rect></a>
-    <a href="#/transactions" data-m="${m.month}" data-c="spend" aria-label="${m.month} 支出明細"><rect x="${x+bw/2+1}" y="${Y(sp)}" width="${w}" height="${Math.max(0,H-B-Y(sp))}" ${st("var(--mut)")} rx="2"><title>${m.month} 支出 ${n(sp)}（點選看明細）</title></rect></a>
-    <text x="${x+bw/2}" y="${H-B+16}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${m.month.slice(2)}${ing?"（進行中）":""}</text>
-    <text x="${x+bw/2}" y="${H-B+32}" text-anchor="middle">收入 ${n(inc)}</text><text x="${x+bw/2}" y="${H-B+47}" text-anchor="middle">支出 ${n(sp)}</text>`}).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="每月收入與支出長條圖，金額標在各月份下方">${g}${bars}</svg>
-  <div class="legend"><span><i class="sw" style="background:var(--ink)"></i>收入</span><span><i class="sw" style="background:var(--mut)"></i>支出</span><span>不含內部轉帳與證券交割；虛線框＝本月尚未結束；點長條看明細</span></div>`;
+  const all=months.filter(m=>m.spend!=null||m.income!=null);
+  if(!all.length)return {html:'<div class="empty">還沒有交易資料</div>',init(){}};
+  const cur=iso(new Date()).slice(0,7);
+  const def=all.length>24?"24":"all";
+  const html=`<div class="mc-head"><span class="mc-read" id="mcRead"></span><label class="sel" for="mcRange">期間 <select id="mcRange"><option value="12">近 12 個月</option><option value="24">近 24 個月</option><option value="all">全部</option></select></label></div><div id="mcChart"></div><div class="legend"><span><i class="sw" style="background:var(--ink)"></i>收入</span><span><i class="sw" style="background:var(--mut)"></i>支出</span><span>不含內部轉帳與證券交割；虛線框＝本月尚未結束；點長條看明細</span></div>`;
+  const init=()=>{
+    const sel=$("#mcRange"),box=$("#mcChart"),read=$("#mcRead");
+    if(!sel||!box||!read)return;
+    sel.value=def;
+    const show=m=>{read.textContent=`${m.month}　收入 ${n(m.income||0)}・支出 ${n(Math.abs(m.spend||0))}`};
+    const draw=()=>{
+      const ms=sel.value==="all"?all:all.slice(-Number(sel.value));
+      const W=420,H=210,L=52,R=8,T=12,B=32;
+      const tks=niceTicks(Math.max(1,...ms.flatMap(m=>[Math.abs(m.spend||0),m.income||0])),3),hi=tks.at(-1);
+      const bw=(W-L-R)/ms.length,Y=v=>T+(1-v/hi)*(H-T-B);
+      let g="";
+      for(const v of tks){const y=Y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-6}" y="${y+4}" text-anchor="end">${wan(v)}</text>`}
+      const maxLabels=Math.max(2,Math.floor((W-L-R)/56));
+      const step=Math.max(1,Math.ceil(ms.length/maxLabels));
+      const ticks=[];
+      for(let i=0;i<ms.length;i+=step)ticks.push(i);
+      const last=ms.length-1;
+      if(ticks.at(-1)!==last&&(last-ticks.at(-1))*bw>=44)ticks.push(last);
+      const xlabels=ticks.map(i=>{
+        const edge=i===0&&i!==last?"start":i===last&&i!==0?"end":"middle";
+        const x=i===0&&i!==last?L:i===last&&i!==0?W-R:L+(i+.5)*bw;
+        return `<text x="${x.toFixed(1)}" y="${H-8}" text-anchor="${edge}">${ms[i].month.slice(2).replace("-","/")}</text>`;
+      }).join("");
+      const barW=Math.min(22,Math.max(2.5,bw*.32));
+      const bars=ms.map((m,i)=>{
+        const x=L+i*bw,cx=x+bw/2,w=barW,inc=m.income||0,sp=Math.abs(m.spend||0),ing=m.month===cur;
+        const st=c=>ing?`fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="3 2"`:`fill="${c}"`;
+        return `<g data-i="${i}"><a href="#/transactions" data-m="${m.month}" data-c="income" aria-label="${m.month} 收入明細"><title>${m.month} 收入 ${n(inc)}（點選看明細）</title><rect x="${x.toFixed(1)}" y="${T}" width="${(bw/2).toFixed(1)}" height="${H-T-B}" fill="transparent" pointer-events="all"/><rect x="${(cx-w-.8).toFixed(1)}" y="${Y(inc).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(0,H-B-Y(inc)).toFixed(1)}" ${st("var(--ink)")} rx="1.5"/></a><a href="#/transactions" data-m="${m.month}" data-c="spend" aria-label="${m.month} 支出明細"><title>${m.month} 支出 ${n(sp)}（點選看明細）</title><rect x="${cx.toFixed(1)}" y="${T}" width="${(bw/2).toFixed(1)}" height="${H-T-B}" fill="transparent" pointer-events="all"/><rect x="${(cx+.8).toFixed(1)}" y="${Y(sp).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(0,H-B-Y(sp)).toFixed(1)}" ${st("var(--mut)")} rx="1.5"/></a></g>`;
+      }).join("");
+      box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="每月收入與支出長條圖，滑過或點選長條看當月金額">${g}${xlabels}${bars}</svg>`;
+      const svg=box.querySelector("svg");
+      const pick=e=>{const el=e.target.closest?.("[data-i]");if(!el)return;const m=ms[Number(el.dataset.i)];if(m)show(m)};
+      svg.addEventListener("pointermove",pick);
+      svg.addEventListener("focusin",pick);
+      show(ms.at(-1));
+    };
+    sel.onchange=draw;
+    draw();
+  };
+  return {html,init};
 }
 function issuesBox(issues){
   if(!issues.length)return"";
@@ -567,7 +597,7 @@ function render(d){
   const okN=src.filter(s=>s.status==="ok").length;
   const comp=[["現金（銀行）",cash,"var(--c-cash)"],["國內股票",tw,"var(--c-tw)"],["海外證券",os,"var(--c-os)"]];
   const stmtDates=[...new Set(d.statements.map(s=>s.ref_date))].sort();
-  const sc=secTable(H);
+  const sc=secTable(H),mc=monthChart(d.months);
   $("#sub").textContent=`資料截至 ${d.as_of} · ${d.statements.length} 份對帳單${d.quotes_at?` · 行情 ${d.quotes_at.slice(5,16).replace("T"," ")}`:""}`;
   const bad=src.filter(x=>x.status==="stale"||x.status==="partial").length;
   root.innerHTML=`${issuesBox(d.issues)}
@@ -604,7 +634,7 @@ function render(d){
       <section class="card late" aria-labelledby="lh"><h2 id="lh">信用卡負債<span class="r">合計 ${n(debt)}</span></h2>
         ${d.liabilities.length?`<div class="sc"><table><thead><tr><th scope="col">卡</th><th scope="col">結帳日</th><th class="num" scope="col">應繳</th></tr></thead><tbody>${d.liabilities.map(l=>`<tr><td>${orgName(l.bank)}<small>繳款截止 ${l.due_date||"—"}${l.due_date&&l.due_date<iso(new Date())?"，已過，可能已繳清":""}</small></td><td class="dt">${l.statement_date}</td><td class="num">${n(l.total_due)}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">沒有資料</div>'}
         <p class="note">還款在銀行端算內部轉帳，不重複計成支出。</p></section>
-      <section class="card late" aria-labelledby="mh"><h2 id="mh">每月收支</h2>${monthChart(d.months)}</section>
+      <section class="card late" aria-labelledby="mh"><h2 id="mh">每月收支</h2>${mc.html}</section>
     </div>
   </div>
   </div>
@@ -630,7 +660,7 @@ function render(d){
     <li>證券股數以對帳單為準；國內股票在最早一份庫存之前，依月對帳單的買賣明細回推（中間缺月份的明細時會有誤差）。買股資金若來自未追蹤的帳戶，淨資產會同步增加，不代表獲利。價格每日收盤後抓一次公開行情。</li>
     <li>${(d.skipped||[]).length?`收到但未入庫：${d.skipped.map(x=>esc(`${x.name}（${x.date||""}，${x.reason}）`)).join("、")}。`:""}不計算成本與損益。</li>
     <li>紅漲綠跌是台灣慣例，只用在金額變動；狀態一律同時有文字。</li></ul></details></section>  </div>`;
-  sc.init&&sc.init();
+  sc.init&&sc.init();mc.init&&mc.init();
   const catNames=["現金（銀行）","國內股票","海外證券"],catCol=["var(--c-cash)","var(--c-tw)","var(--c-os)"];
   const setIdx=bindTrend(d.series,stmtDates,dl&&dl.ref,(pt,latest)=>{
     const v=[0,0,0];pt.parts.forEach(q=>{v[q.kind==="acct"?0:q.currency==="TWD"?1:2]+=q.v});
