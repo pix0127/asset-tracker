@@ -7,7 +7,7 @@
 | `folder` | 是 | inbox 底下的子資料夾名稱（同一個 folder 的所有 parser 必須使用同一個 `sender`） |
 | `sender` | 是 | Gmail 寄件人，用來抓信 |
 | `match` | 是 | 檔名需包含的字串；`None` 表示該 folder 內全部都收 |
-| `save` | 是 | 入庫方式，對應 `store/db.py` 的 `save_<名稱>`（`bank`、`card`、`holdings`、`trades`） |
+| `save` | 是 | 入庫方式，對應 `store/db.py` 的 `save_<名稱>`（`bank`、`card`、`holdings`、`trades`、`tw` 同時存持股與交易） |
 | `bank` | 是 | 寫入資料庫的 bank 值 |
 | `label` | 是 | 網頁上顯示的機構名稱；`None` 表示不顯示 |
 | `institution` | 否 | 同一家機構的多個 parser 填同一個值，預設為 `bank` |

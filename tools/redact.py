@@ -50,6 +50,7 @@ def password_candidates(pid, bday):
         add(label, b)
     if pid and bday:
         add("身分證後2碼+生日MMDD", up[-2:] + bday[4:8])
+        add("身分證後4碼+生日MMDD", up[-4:] + bday[4:8])
     if pid:
         for label, b in bdays.items():
             add(f"身分證大寫+{label}", up + b)

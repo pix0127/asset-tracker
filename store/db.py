@@ -257,6 +257,26 @@ def save_trades(conn, sha, source, st):
     conn.commit()
 
 
+def save_tw(conn, sha, source, st):
+    sid = _new_statement(conn, sha, st.bank, st.period_end or st.as_of, source, st.account)
+    as_of = st.as_of or st.period_end
+    for h in st.holdings:
+        conn.execute(
+            "INSERT INTO holdings (statement_id, bank, account, as_of, ticker, name, currency, shares, price, market_value,"
+            " fx, market_value_twd, cash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (sid, st.bank, st.account, as_of, h.ticker, h.name, h.currency, f(h.shares), f(h.price), f(h.market_value),
+             f(h.fx), f(h.market_value_twd), f(getattr(h, "cash", 0))),
+        )
+    for t in st.trades:
+        conn.execute(
+            "INSERT INTO stock_trades (statement_id, bank, date, settle_date, side, name, shares, price, amount, fee, tax,"
+            " receivable, payable, credit) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (sid, st.bank, t.date, t.settle_date, t.side, t.name, f(t.shares), f(t.price), f(t.amount), f(t.fee),
+             f(t.tax), f(t.receivable), f(t.payable), f(getattr(t, "credit", 0))),
+        )
+    conn.commit()
+
+
 def save_settlements(conn, sha, source, st):
     sid = _new_statement(conn, sha, st.bank, st.trade_date, source)
     for s in st.settlements:

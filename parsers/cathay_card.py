@@ -11,6 +11,10 @@ from .common import AMOUNT, CURRENCY, dec, layout_text
 
 SOURCE = {"folder": "cathay_bank", "sender": "service@pxbillrc01.cathaybk.com.tw", "match": None, "save": "card", "bank": "cathay_card", "label": "國泰世華信用卡", "institution": "cathay_card"}
 
+
+def accepts(name):
+    return "信用卡電子帳單" in name or "信用卡帳單" in name
+
 MMDD = re.compile(r"^\d{2}/\d{2}$")
 NT_AMOUNT = re.compile(r"^-?[\d,]+$")
 SUMMARY_ROWS = {
@@ -178,20 +182,23 @@ def validate(st):
     s = st.summary
     nonpay = [t for t in st.transactions if t.kind != "payment"]
     missing = [
-        k for k in ("prev_due", "paid", "new_charges", "total_due")
+        k for k in ("new_charges", "total_due")
         if k not in s and not (k == "new_charges" and not nonpay)
     ]
     if missing:
         st.warnings.append(f"帳單總額欄位缺少：{missing}")
         return
+    # 首期帳單可能沒有「上期帳單總額」與「繳款小計」列，視為 0
+    prev_due = s.get("prev_due", Decimal("0"))
+    paid = s.get("paid", Decimal("0"))
     new_charges = s.get("new_charges", Decimal("0"))
     charges = sum((t.amount_twd for t in nonpay), Decimal("0"))
     payments = sum((t.amount_twd for t in st.transactions if t.kind == "payment"), Decimal("0"))
     if charges != new_charges:
         st.warnings.append(f"消費合計 {charges} ≠ 正卡本期消費 {new_charges}（可能漏讀或多讀）")
-    if payments != s["paid"]:
-        st.warnings.append(f"還款合計 {payments} ≠ 繳款小計 {s['paid']}")
-    if s["prev_due"] + s["paid"] + new_charges != s["total_due"]:
+    if payments != paid:
+        st.warnings.append(f"還款合計 {payments} ≠ 繳款小計 {paid}")
+    if prev_due + paid + new_charges != s["total_due"]:
         st.warnings.append("上期帳單 + 繳款 + 本期消費 ≠ 本期應繳總額")
     if not st.transactions:
         st.warnings.append("沒有解析到任何交易，版面可能改版")
